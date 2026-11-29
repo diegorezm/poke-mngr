@@ -1,0 +1,77 @@
+id = "diego/poke-mngr"
+name = "PokeMngr Pokédex"
+version = "1.0.0"
+plugin_api = 43
+author = "diego"
+license = "MIT"
+dependencies = []
+tags = ["gaming", "pokedex", "monitor", "utility"]
+icon = "pokeball"
+description = "Pokédex-style bar widget, floating panel, desktop card, and launcher for PokeMngr."
+
+[[setting]]
+key = "api_url"
+type = "string"
+label_key = "settings.api_url.label"
+description_key = "settings.api_url.description"
+default = "http://127.0.0.1:47890"
+
+[[setting]]
+key = "api_token"
+type = "string"
+label_key = "settings.api_token.label"
+description_key = "settings.api_token.description"
+default = ""
+
+[[setting]]
+key = "poll_interval_ms"
+type = "int"
+label_key = "settings.poll_interval_ms.label"
+description_key = "settings.poll_interval_ms.description"
+default = 3000
+min = 1000
+max = 30000
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
+
+  [[widget.setting]]
+  key = "show_counts"
+  type = "bool"
+  label_key = "settings.show_counts.label"
+  description_key = "settings.show_counts.description"
+  default = true
+
+[[panel]]
+id = "pokedex"
+entry = "panel.luau"
+width = 396
+height = 480
+placement = "attached"
+position = "auto"
+open_near_click = true
+
+[[desktop_widget]]
+id = "desktop"
+entry = "desktop.luau"
+
+  [[desktop_widget.setting]]
+  key = "width"
+  type = "int"
+  label_key = "settings.desktop_width.label"
+  description_key = "settings.desktop_width.description"
+  default = 340
+  min = 260
+  max = 560
+
+[[launcher_provider]]
+id = "launcher"
+entry = "launcher.luau"
+prefix = "pk"
+glyph = "pokeball"
+include_in_global_search = false

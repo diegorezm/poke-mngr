@@ -6,6 +6,7 @@
    ============================================================================ */
 
 :root {
+  color-scheme: light;
   --font-ui: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -64,6 +65,7 @@
 
 /* C3 — Smoked Carbon (Dark Industrial Neo-Handheld) */
 [data-theme="night"] {
+  color-scheme: dark;
   --bg-canvas: #121419;
   --shell-bg: #121419;
   --shell-rail: #161920;
@@ -253,6 +255,8 @@
 }
 
 .ds-input {
+  -webkit-appearance: none;
+  appearance: none;
   background-color: var(--panel-bg);
   color: var(--ink);
   border: 1.5px solid var(--border-dark);
@@ -262,7 +266,46 @@
 .ds-input:focus {
   outline: none;
   border-color: var(--dex-red);
-  box-shadow: 0 0 0 3px rgba(207, 48, 38, 0.18);
+  box-shadow: 0 0 0 3px var(--dex-red-soft, rgba(207, 48, 38, 0.18));
+}
+
+/* Native form controls (prevents WebKitGTK light widget chrome on Linux) */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--panel-bg);
+  color: var(--ink);
+  border: 1.5px solid var(--border-dark);
+  border-radius: 8px;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%),
+    linear-gradient(135deg, var(--ink-muted) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+select option,
+select optgroup {
+  background-color: var(--panel-bg);
+  color: var(--ink);
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea {
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: var(--panel-bg);
+  color: var(--ink);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--ink-subtle);
+  opacity: 1;
+}
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--dex-red);
 }
 
 /* Pokédex Camera Lens + RGB Mini LEDs */
@@ -715,18 +758,84 @@
   color: var(--ink-accent-indigo) !important;
 }
 
-.ds-themed-view input,
+.ds-themed-view input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 .ds-themed-view select,
 .ds-themed-view textarea {
+  -webkit-appearance: none !important;
+  appearance: none !important;
   background-color: var(--panel-bg) !important;
   color: var(--ink) !important;
   border: 1.5px solid var(--border-dark) !important;
   border-radius: 8px !important;
 }
-.ds-themed-view input:focus,
+.ds-themed-view select {
+  padding-right: 2rem !important;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%),
+    linear-gradient(135deg, var(--ink-muted) 50%, transparent 50%) !important;
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50% !important;
+  background-size: 5px 5px, 5px 5px !important;
+  background-repeat: no-repeat !important;
+}
+.ds-themed-view input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
 .ds-themed-view select:focus,
 .ds-themed-view textarea:focus {
   outline: none;
   border-color: var(--dex-red) !important;
-  box-shadow: 0 0 0 3px rgba(207, 48, 38, 0.16);
+  box-shadow: 0 0 0 3px var(--dex-red-soft, rgba(207, 48, 38, 0.16));
+}
+
+/* ============================================================================
+   NOCTALIA SYNCED THEME SUPPORT
+   ============================================================================ */
+.ds-pokedex-bezel {
+  background: linear-gradient(180deg, #e04338 0%, #c72d23 100%);
+  color: #ffffff;
+}
+
+.ds-pokedex-bezel-sub {
+  color: rgba(254, 226, 226, 0.9);
+}
+
+[data-theme="noctalia"] {
+  color-scheme: dark;
+  --bg-canvas: #121419;
+  --shell-bg: #121419;
+  --shell-rail: #161920;
+  --panel-bg: #1a1e26;
+  --panel-alt: #13161d;
+  --panel-deep: #222733;
+  --stage-bg: #12151c;
+  --ink: #f1f5f9;
+  --ink-muted: #94a3b8;
+  --ink-subtle: #64748b;
+  --border-dark: #303746;
+  --border-mid: #29303d;
+  --border-soft: #242a36;
+  --hw-shadow: #090b0f;
+}
+
+[data-theme="noctalia"][data-appearance="light"] {
+  color-scheme: light;
+}
+
+[data-theme="noctalia"] .ds-pokedex-bezel {
+  background: linear-gradient(180deg, var(--dex-red-hi) 0%, var(--dex-red-lo) 100%);
+  color: var(--dex-on-accent, #ffffff);
+  border-bottom-color: var(--border-dark);
+}
+
+[data-theme="noctalia"] .ds-pokedex-bezel-sub {
+  color: var(--dex-on-accent, #ffffff);
+  opacity: 0.82;
+}
+
+[data-theme="noctalia"] .ds-nav-active {
+  color: var(--dex-on-accent, #ffffff);
+  border-color: var(--border-dark);
+  box-shadow: 0 2px 0 var(--hw-shadow);
+}
+
+[data-theme="noctalia"] .ds-nav-active-dot {
+  background-color: var(--dex-on-accent, #ffffff);
 }

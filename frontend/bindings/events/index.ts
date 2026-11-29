@@ -18,3 +18,8 @@ export const Chat = "chat";
  */
 export const Telemetry = "telemetry";
 
+/**
+ * Name of the custom event "theme:external".
+ */
+export const ThemeExternal = "theme:external";
+

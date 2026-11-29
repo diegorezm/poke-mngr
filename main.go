@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 
 	"poke-mngr/internal/config"
 	"poke-mngr/internal/pokeidle"
+	"poke-mngr/internal/server"
 	"poke-mngr/internal/service"
 	"poke-mngr/internal/store"
 )
@@ -27,6 +30,98 @@ var trayIcon []byte
 func init() {
 	application.RegisterEvent[pokeidle.TelemetrySnapshot]("telemetry")
 	application.RegisterEvent[pokeidle.ChatEvent]("chat")
+	application.RegisterEvent[service.ExternalTheme]("theme:external")
+}
+
+type desktopActionsAdapter struct {
+	showMain func()
+	hideMain func()
+	toggle   func()
+	appSvc   *service.AppService
+}
+
+func (a desktopActionsAdapter) ShowWindow()                      { a.showMain() }
+func (a desktopActionsAdapter) HideWindow()                      { a.hideMain() }
+func (a desktopActionsAdapter) ToggleWindow()                    { a.toggle() }
+func (a desktopActionsAdapter) OpenAllDeck() error               { return a.appSvc.OpenAllGameWindows() }
+func (a desktopActionsAdapter) CloseAllDeck()                    { a.appSvc.CloseAllGameWindows() }
+func (a desktopActionsAdapter) ReloadExternalTheme() (bool, error) { return a.appSvc.ReloadExternalTheme() }
+
+type localAPIController struct {
+	mu      sync.Mutex
+	mgr     *pokeidle.AccountManager
+	desktop server.DesktopActions
+	srv     *server.Server
+	addr    string
+	token   string
+}
+
+func (c *localAPIController) Apply(gs config.GlobalSettings) {
+	enabled := gs.LocalAPIEnabled
+	addr := strings.TrimSpace(gs.LocalAPIAddr)
+	token := strings.TrimSpace(gs.LocalAPIToken)
+	if envAddr := strings.TrimSpace(os.Getenv("POKE_MNGR_LOCAL_API_ADDR")); envAddr != "" {
+		enabled = true
+		addr = envAddr
+	}
+	if envTok := strings.TrimSpace(os.Getenv("POKE_MNGR_LOCAL_API_TOKEN")); envTok != "" {
+		token = envTok
+	}
+	if addr == "" {
+		addr = config.DefaultLocalAPIAddr
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if !enabled {
+		c.stopLocked()
+		return
+	}
+	if !server.IsLoopbackAddr(addr) {
+		log.Printf("[local-api] ignorando endereço não-loopback %q (use 127.0.0.1:<porta>)", addr)
+		c.stopLocked()
+		return
+	}
+	if c.srv != nil && c.addr == addr && c.token == token {
+		return
+	}
+	c.stopLocked()
+
+	srv := server.New(
+		addr,
+		token,
+		c.mgr,
+		nil,
+		server.WithDesktopActions(c.desktop),
+		server.WithLocalOnly(true),
+	)
+	c.srv = srv
+	c.addr = addr
+	c.token = token
+	go func() {
+		if err := srv.Start(); err != nil {
+			log.Printf("[local-api] erro ao escutar em %s: %v", addr, err)
+		}
+	}()
+}
+
+func (c *localAPIController) Stop() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.stopLocked()
+}
+
+func (c *localAPIController) stopLocked() {
+	if c.srv == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	_ = c.srv.Shutdown(ctx)
+	c.srv = nil
+	c.addr = ""
+	c.token = ""
 }
 
 func main() {
@@ -65,6 +160,27 @@ func main() {
 		mainWin.Hide()
 	}
 
+	toggleMain := func() {
+		if mainWin == nil {
+			return
+		}
+		if mainWin.IsVisible() {
+			hideMain()
+		} else {
+			showMain()
+		}
+	}
+
+	localAPI := &localAPIController{
+		mgr: mgr,
+		desktop: desktopActionsAdapter{
+			showMain: showMain,
+			hideMain: hideMain,
+			toggle:   toggleMain,
+			appSvc:   appSvc,
+		},
+	}
+
 	var singleInstance *application.SingleInstanceOptions
 	if !isDev {
 		singleInstance = &application.SingleInstanceOptions{
@@ -98,6 +214,7 @@ func main() {
 		},
 		OnShutdown: func() {
 			quitting.Store(true)
+			localAPI.Stop()
 			appSvc.CloseAllGameWindows()
 			mgr.Stop()
 		},
@@ -203,10 +320,14 @@ func main() {
 	mgr.Chat().SetEventHandler(func(ev pokeidle.ChatEvent) {
 		app.Event.Emit("chat", ev)
 	})
+	mgr.SetSettingsChangeHandler(func(next config.GlobalSettings) {
+		localAPI.Apply(next)
+	})
 
 	if err := mgr.Start(context.Background()); err != nil {
 		log.Fatalf("falha ao iniciar motor PokéIdle: %v", err)
 	}
+	localAPI.Apply(mgr.Settings())
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

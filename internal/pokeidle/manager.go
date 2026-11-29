@@ -40,12 +40,14 @@ type AccountManager struct {
 
 	telemetryListenersMu sync.RWMutex
 	onTelemetry          func(TelemetrySnapshot)
+	onSettingsChange     func(config.GlobalSettings)
 	dirtyCh              chan struct{}
 }
 
 func NewAccountManager(st *store.Store) *AccountManager {
 	gs := st.LoadGlobalSettings()
 	notifier := NewNotifier(gs.DiscordWebhookURL)
+	notifier.Configure(gs.DiscordWebhookURL, gs.DesktopNotifyEnabled, gs.EventHookCommand)
 	catalog := NewItemCatalog()
 	creatures := NewCreatureCatalog()
 	sprites := NewSpriteProxy()
@@ -127,6 +129,12 @@ func (m *AccountManager) SetTelemetryHandler(fn func(TelemetrySnapshot)) {
 	m.telemetryListenersMu.Unlock()
 }
 
+func (m *AccountManager) SetSettingsChangeHandler(fn func(config.GlobalSettings)) {
+	m.telemetryListenersMu.Lock()
+	m.onSettingsChange = fn
+	m.telemetryListenersMu.Unlock()
+}
+
 func (m *AccountManager) Bridge() *BridgeHub {
 	return m.bridge
 }
@@ -198,16 +206,27 @@ func (m *AccountManager) UpdateSettings(gs config.GlobalSettings) error {
 	if strings.TrimSpace(gs.WSURL) == "" {
 		gs.WSURL = config.DefaultWSURL
 	}
+	if strings.TrimSpace(gs.LocalAPIAddr) == "" {
+		gs.LocalAPIAddr = config.DefaultLocalAPIAddr
+	}
 	if err := m.store.SaveGlobalSettings(gs); err != nil {
 		return err
 	}
 	m.mu.Lock()
 	m.settings = gs
-	m.notifier.SetWebhook(gs.DiscordWebhookURL)
+	m.notifier.Configure(gs.DiscordWebhookURL, gs.DesktopNotifyEnabled, gs.EventHookCommand)
 	for _, c := range m.conns {
 		c.UpdateSettings(gs)
 	}
 	m.mu.Unlock()
+
+	m.telemetryListenersMu.RLock()
+	cb := m.onSettingsChange
+	m.telemetryListenersMu.RUnlock()
+	if cb != nil {
+		cb(gs)
+	}
+
 	m.notifyTelemetryDirty()
 	return nil
 }

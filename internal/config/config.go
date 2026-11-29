@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -36,6 +37,7 @@ const (
 	RestockRetryGap    = 30 * time.Second
 
 	DefaultExternalLoginWaitMin = 5
+	DefaultLocalAPIAddr         = "127.0.0.1:47890"
 )
 
 var DefaultBallPriority = []int{1, 2, 3, 4}
@@ -85,6 +87,13 @@ func DataDir() string {
 
 func DBPath() string {
 	return filepath.Join(DataDir(), "app.db")
+}
+
+func ExternalThemePath() string {
+	if custom := strings.TrimSpace(os.Getenv("POKE_MNGR_THEME_FILE")); custom != "" {
+		return custom
+	}
+	return filepath.Join(DataDir(), "theme-noctalia.json")
 }
 
 func WebView2BaseDir() string {
@@ -261,12 +270,18 @@ type GlobalSettings struct {
 	MarketSellAlertPct    int     `json:"marketSellAlertPct"`
 	DeckLayout            string  `json:"deckLayout"` // grid | columns | focus
 	DeckZoom              float64 `json:"deckZoom"`
-	DeckUltra             bool   `json:"deckUltra"`
-	DeckReduceMotion      bool   `json:"deckReduceMotion"`
-	DeckHuntExt           bool   `json:"deckHuntExt"`
+	DeckUltra             bool    `json:"deckUltra"`
+	DeckReduceMotion      bool    `json:"deckReduceMotion"`
+	DeckHuntExt           bool    `json:"deckHuntExt"`
+	LocalAPIEnabled       bool    `json:"localApiEnabled"`
+	LocalAPIAddr          string  `json:"localApiAddr"`
+	LocalAPIToken         string  `json:"localApiToken"`
+	DesktopNotifyEnabled  bool    `json:"desktopNotifyEnabled"`
+	EventHookCommand      string  `json:"eventHookCommand"`
 }
 
 func DefaultGlobalSettings() GlobalSettings {
+	isLinux := runtime.GOOS == "linux"
 	return GlobalSettings{
 		WSURL:                 DefaultWSURL,
 		DailyReportHour:       0,
@@ -287,5 +302,10 @@ func DefaultGlobalSettings() GlobalSettings {
 		DeckUltra:             false,
 		DeckReduceMotion:      true,
 		DeckHuntExt:           false,
+		LocalAPIEnabled:       isLinux,
+		LocalAPIAddr:          DefaultLocalAPIAddr,
+		LocalAPIToken:         "",
+		DesktopNotifyEnabled:  isLinux,
+		EventHookCommand:      "",
 	}
 }

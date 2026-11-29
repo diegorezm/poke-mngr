@@ -11,13 +11,17 @@ import {
   Shield,
   Sliders,
   BarChart3,
+  Bell,
+  Palette,
   RefreshCw,
+  Terminal,
   X,
 } from "lucide-react";
 import {
   AccountRecord,
   BALL_OPTIONS,
   CardStyle,
+  ExternalTheme,
   GlobalSettings,
   HuntExtStatus,
   POTION_OPTIONS,
@@ -54,6 +58,12 @@ function formatHuntUpdateToast(st: HuntExtStatus): string {
   return st.version
     ? `Extensão /hunt atualizada (v${st.version})!`
     : "Extensão /hunt verificada.";
+}
+
+function formatThemeReloadToast(available: boolean): string {
+  return available
+    ? "Tema Noctalia recarregado!"
+    : "Arquivo theme-noctalia.json não encontrado.";
 }
 
 export function SettingsView({
@@ -104,6 +114,8 @@ export function SettingsView({
     version: "",
   });
   const [huntBusy, setHuntBusy] = useState(false);
+  const [extTheme, setExtTheme] = useState<ExternalTheme | null>(null);
+  const [themeBusy, setThemeBusy] = useState(false);
 
   useEffect(() => {
     setGs(settings);
@@ -123,6 +135,11 @@ export function SettingsView({
     api.getBookmarkletCode().then(setBookmarklet).catch(() => {});
     api.getAutostart().then(setAutostart).catch(() => {});
     api.getHuntExtStatus().then(setHuntStatus).catch(() => {});
+    api.getExternalTheme().then(setExtTheme).catch(() => {});
+    const offTheme = api.onExternalTheme((next) => setExtTheme(next));
+    return () => {
+      if (typeof offTheme === "function") offTheme();
+    };
   }, []);
 
   const handleParsePaste = async (val: string) => {
@@ -260,6 +277,28 @@ export function SettingsView({
     } catch (e) {
       onToast(`Falha no Discord: ${String(e)}`);
     }
+  };
+
+  const handleTestDesktopNotify = async () => {
+    try {
+      await api.testDesktopNotification();
+      onToast("Notificação de teste enviada ao desktop!");
+    } catch (e) {
+      onToast(`Falha na notificação desktop: ${String(e)}`);
+    }
+  };
+
+  const handleReloadExternalTheme = async () => {
+    setThemeBusy(true);
+    try {
+      const ok = await api.reloadExternalTheme();
+      const updated = await api.getExternalTheme();
+      setExtTheme(updated);
+      onToast(formatThemeReloadToast(ok));
+    } catch (e) {
+      onToast(`Erro ao recarregar tema: ${String(e)}`);
+    }
+    setThemeBusy(false);
   };
 
   const handleSendDailyReport = async () => {
@@ -1060,6 +1099,103 @@ export function SettingsView({
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Linux / Noctalia / Scripts Integration */}
+        <div className="rounded-xl bg-[#0b0e1b] border border-slate-800 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="font-semibold text-slate-200 flex items-center gap-2">
+              <Terminal className="w-4 h-4 text-sky-400" />
+              Integração Linux, Noctalia &amp; Scripts
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleTestDesktopNotify}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 inline-flex items-center gap-1"
+              >
+                <Bell className="w-3 h-3" /> Testar Notificação
+              </button>
+              <button
+                type="button"
+                disabled={themeBusy}
+                onClick={handleReloadExternalTheme}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 inline-flex items-center gap-1 disabled:opacity-50"
+              >
+                <Palette className="w-3 h-3" /> Recarregar Tema
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-2.5">
+              <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={gs.localApiEnabled}
+                  onChange={(e) => setGs({ ...gs, localApiEnabled: e.target.checked })}
+                />
+                Ativar API Local HTTP/WS/SSE (loopback apenas)
+              </label>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-slate-400 mb-1">Endereço Local</label>
+                  <input
+                    value={gs.localApiAddr}
+                    onChange={(e) => setGs({ ...gs, localApiAddr: e.target.value })}
+                    placeholder="127.0.0.1:47890"
+                    className="w-full rounded-lg bg-[#0b0e1b] border border-slate-700 px-2.5 py-1.5 text-white font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1">Token Bearer (opcional)</label>
+                  <input
+                    type="password"
+                    value={gs.localApiToken}
+                    onChange={(e) => setGs({ ...gs, localApiToken: e.target.value })}
+                    placeholder="vazio = sem token"
+                    className="w-full rounded-lg bg-[#0b0e1b] border border-slate-700 px-2.5 py-1.5 text-white font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={gs.desktopNotifyEnabled}
+                  onChange={(e) => setGs({ ...gs, desktopNotifyEnabled: e.target.checked })}
+                />
+                Notificações Desktop nativas (notify-send / Noctalia)
+              </label>
+
+              <div>
+                <label className="block text-slate-400 mb-1">
+                  Script Hook de Eventos (recebe JSON no stdin + POKE_EVENT)
+                </label>
+                <input
+                  value={gs.eventHookCommand}
+                  onChange={(e) => setGs({ ...gs, eventHookCommand: e.target.value })}
+                  placeholder="ex.: ~/.local/bin/poke-hook.sh"
+                  className="w-full rounded-lg bg-[#0b0e1b] border border-slate-700 px-2.5 py-1.5 text-white font-mono"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="text-[11px] text-slate-400 pt-1 border-t border-slate-800/80 flex items-center justify-between flex-wrap gap-2">
+            <span>
+              Tema externo:{" "}
+              <b className={extTheme?.available ? "text-emerald-300" : "text-slate-400"}>
+                {extTheme?.available ? `${extTheme.name} ativo` : "não detectado"}
+              </b>
+            </span>
+            {extTheme?.path && (
+              <span className="font-mono text-[10px] text-slate-500">{extTheme.path}</span>
+            )}
           </div>
         </div>
       </section>

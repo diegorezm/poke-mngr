@@ -9,5 +9,6 @@ export {
 export type {
     AddAccountRequest,
     AddAccountResponse,
+    ExternalTheme,
     ImportParsed
 } from "./models.js";

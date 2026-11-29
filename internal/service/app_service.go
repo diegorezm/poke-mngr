@@ -45,8 +45,11 @@ func NewAppService(mgr *pokeidle.AccountManager) *AppService {
 
 func (s *AppService) BindApp(app *application.App) {
 	s.app = app
-	if s.updater != nil && app != nil {
-		s.updater.Start(app.Context())
+	if app != nil {
+		if s.updater != nil {
+			s.updater.Start(app.Context())
+		}
+		go s.startThemeWatcher(app.Context())
 	}
 }
 
@@ -204,6 +207,10 @@ func (s *AppService) TestDiscordWebhook(webhookURL string) error {
 		Description: "Conexão com o Discord funcionando corretamente!",
 		Color:       pokeidle.ColorGreen,
 	})
+}
+
+func (s *AppService) TestDesktopNotification() error {
+	return s.mgr.Notifier().TestDesktopNotification(context.Background())
 }
 
 func (s *AppService) SendDailyReportNow(webhookURL string) error {

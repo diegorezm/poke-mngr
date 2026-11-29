@@ -1,0 +1,25 @@
+{
+  "settings": {
+    "api_token": {
+      "description": "Optional Bearer token matching PokeMngr local API settings.",
+      "label": "API Token"
+    },
+    "api_url": {
+      "description": "Local PokeMngr HTTP API base URL (default: http://127.0.0.1:47890).",
+      "label": "API URL"
+    },
+    "desktop_width": {
+      "description": "Width in logical pixels for the desktop Pokédex card.",
+      "label": "Card Width"
+    },
+    "poll_interval_ms": {
+      "description": "Polling interval in milliseconds.",
+      "label": "Poll Interval (ms)"
+    },
+    "show_counts": {
+      "description": "Show online/total counter next to the icon.",
+      "label": "Show Account Counter"
+    }
+  },
+  "title": "PokeMngr"
+}

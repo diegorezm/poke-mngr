@@ -8,12 +8,16 @@ import type { Events } from "@wailsio/runtime";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import type * as pokeidle$0 from "../../../../../poke-mngr/internal/pokeidle/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import type * as service$0 from "../../../../../poke-mngr/internal/service/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "chat": pokeidle$0.ChatEvent;
             "telemetry": pokeidle$0.TelemetrySnapshot;
+            "theme:external": service$0.ExternalTheme;
         }
     }
 }

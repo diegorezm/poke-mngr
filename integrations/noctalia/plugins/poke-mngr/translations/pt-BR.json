@@ -1,0 +1,25 @@
+{
+  "settings": {
+    "api_token": {
+      "description": "Token Bearer opcional configurado na API local do PokeMngr.",
+      "label": "Token da API"
+    },
+    "api_url": {
+      "description": "URL base da API local do PokeMngr (padrão: http://127.0.0.1:47890).",
+      "label": "URL da API"
+    },
+    "desktop_width": {
+      "description": "Largura em pixels lógicos do card Pokédex na área de trabalho.",
+      "label": "Largura do Card"
+    },
+    "poll_interval_ms": {
+      "description": "Intervalo de atualização em milissegundos.",
+      "label": "Intervalo de Polling (ms)"
+    },
+    "show_counts": {
+      "description": "Exibir contador online/total ao lado do ícone na barra.",
+      "label": "Mostrar Contador"
+    }
+  },
+  "title": "PokeMngr"
+}

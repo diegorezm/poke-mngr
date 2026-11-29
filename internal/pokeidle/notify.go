@@ -5,7 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
+	"os"
+	"os/exec"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -32,20 +36,49 @@ type DiscordEmbedField struct {
 	Inline bool   `json:"inline,omitempty"`
 }
 
+// AlertEvent is a structured notification payload broadcast to Linux desktop
+// notifications (Noctalia/D-Bus), optional user script hooks, and SSE /api/events.
+type AlertEvent struct {
+	Type      string         `json:"type"`
+	Severity  string         `json:"severity"` // info | success | warning | critical
+	Title     string         `json:"title"`
+	Message   string         `json:"message"`
+	AccountID int            `json:"accountId,omitempty"`
+	Nick      string         `json:"nick,omitempty"`
+	Data      map[string]any `json:"data,omitempty"`
+	Timestamp string         `json:"timestamp"`
+}
+
 type Notifier struct {
-	mu      sync.RWMutex
-	webhook string
-	queue   chan DiscordEmbed
-	client  *http.Client
+	mu            sync.RWMutex
+	webhook       string
+	desktopNotify bool
+	hookCommand   string
+	queue         chan DiscordEmbed
+	eventQueue    chan AlertEvent
+	client        *http.Client
+
+	subsMu sync.RWMutex
+	subs   map[chan AlertEvent]struct{}
 }
 
 func NewNotifier(webhook string) *Notifier {
 	n := &Notifier{
-		webhook: strings.TrimSpace(webhook),
-		queue:   make(chan DiscordEmbed, 200),
-		client:  &http.Client{Timeout: 15 * time.Second},
+		webhook:    strings.TrimSpace(webhook),
+		queue:      make(chan DiscordEmbed, 200),
+		eventQueue: make(chan AlertEvent, 200),
+		client:     &http.Client{Timeout: 15 * time.Second},
+		subs:       map[chan AlertEvent]struct{}{},
 	}
 	return n
+}
+
+func (n *Notifier) Configure(webhook string, desktopNotify bool, hookCommand string) {
+	n.mu.Lock()
+	n.webhook = strings.TrimSpace(webhook)
+	n.desktopNotify = desktopNotify
+	n.hookCommand = strings.TrimSpace(hookCommand)
+	n.mu.Unlock()
 }
 
 func (n *Notifier) SetWebhook(url string) {
@@ -60,17 +93,68 @@ func (n *Notifier) Webhook() string {
 	return n.webhook
 }
 
-func (n *Notifier) Send(embed DiscordEmbed) {
-	if n.Webhook() == "" {
+func (n *Notifier) eventTargets() (desktop bool, hookCmd string) {
+	n.mu.RLock()
+	defer n.mu.RUnlock()
+	return n.desktopNotify, n.hookCommand
+}
+
+// Subscribe registers a non-blocking listener for AlertEvents (used by SSE /api/events).
+func (n *Notifier) Subscribe() (chan AlertEvent, func()) {
+	ch := make(chan AlertEvent, 32)
+	n.subsMu.Lock()
+	n.subs[ch] = struct{}{}
+	n.subsMu.Unlock()
+	unsub := func() {
+		n.subsMu.Lock()
+		delete(n.subs, ch)
+		n.subsMu.Unlock()
+	}
+	return ch, unsub
+}
+
+func (n *Notifier) dispatchEvent(ev AlertEvent) {
+	if ev.Timestamp == "" {
+		ev.Timestamp = time.Now().UTC().Format(time.RFC3339)
+	}
+	if ev.Severity == "" {
+		ev.Severity = "info"
+	}
+
+	n.subsMu.RLock()
+	for ch := range n.subs {
+		select {
+		case ch <- ev:
+		default:
+		}
+	}
+	n.subsMu.RUnlock()
+
+	desktop, hookCmd := n.eventTargets()
+	if !desktop && hookCmd == "" {
 		return
 	}
+	select {
+	case n.eventQueue <- ev:
+	default:
+	}
+}
+
+func (n *Notifier) SendEvent(ev AlertEvent) {
+	n.dispatchEvent(ev)
+}
+
+func (n *Notifier) Send(embed DiscordEmbed) {
 	if embed.Timestamp == "" {
 		embed.Timestamp = time.Now().UTC().Format(time.RFC3339)
 	}
-	select {
-	case n.queue <- embed:
-	default:
+	if n.Webhook() != "" {
+		select {
+		case n.queue <- embed:
+		default:
+		}
 	}
+	n.dispatchEvent(alertEventFromEmbed(embed))
 }
 
 func (n *Notifier) SendSync(ctx context.Context, webhookURL string, embed DiscordEmbed) error {
@@ -104,7 +188,19 @@ func (n *Notifier) SendSync(ctx context.Context, webhookURL string, embed Discor
 	return nil
 }
 
+func (n *Notifier) TestDesktopNotification(ctx context.Context) error {
+	return sendDesktopNotification(ctx, AlertEvent{
+		Type:      "system.test",
+		Severity:  "info",
+		Title:     "PokeMngr — Notificações ativas",
+		Message:   "Alertas nativos integrados ao desktop/Noctalia.",
+		Timestamp: time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
 func (n *Notifier) Run(ctx context.Context) {
+	go n.runEventLoop(ctx)
+
 	for {
 		select {
 		case <-ctx.Done():
@@ -119,6 +215,27 @@ func (n *Notifier) Run(ctx context.Context) {
 			case <-ctx.Done():
 				return
 			case <-time.After(500 * time.Millisecond):
+			}
+		}
+	}
+}
+
+func (n *Notifier) runEventLoop(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case ev := <-n.eventQueue:
+			desktop, hookCmd := n.eventTargets()
+			if desktop {
+				if err := sendDesktopNotification(ctx, ev); err != nil {
+					log.Printf("[notify] falha na notificação desktop: %v", err)
+				}
+			}
+			if hookCmd != "" {
+				if err := runEventHook(ctx, hookCmd, ev); err != nil {
+					log.Printf("[notify] falha no hook de evento (%s): %v", ev.Type, err)
+				}
 			}
 		}
 	}
@@ -146,6 +263,167 @@ func (n *Notifier) deliverWithRetry(ctx context.Context, url string, embed Disco
 			continue
 		}
 		return nil
+	}
+	return nil
+}
+
+func alertEventFromEmbed(embed DiscordEmbed) AlertEvent {
+	title := strings.TrimSpace(embed.Title)
+	desc := stripSimpleMarkdown(strings.TrimSpace(embed.Description))
+	if len(embed.Fields) > 0 {
+		parts := make([]string, 0, len(embed.Fields)+1)
+		if desc != "" {
+			parts = append(parts, desc)
+		}
+		for _, f := range embed.Fields {
+			fv := stripSimpleMarkdown(strings.TrimSpace(f.Value))
+			fn := strings.TrimSpace(f.Name)
+			if fn != "" && fv != "" {
+				parts = append(parts, fmt.Sprintf("%s: %s", fn, fv))
+			} else if fv != "" {
+				parts = append(parts, fv)
+			}
+		}
+		desc = strings.Join(parts, " · ")
+	}
+
+	evType, severity := classifyEmbed(title, desc, embed.Color)
+	nick := extractNickFromTitle(title)
+
+	return AlertEvent{
+		Type:      evType,
+		Severity:  severity,
+		Title:     title,
+		Message:   desc,
+		Nick:      nick,
+		Timestamp: embed.Timestamp,
+	}
+}
+
+func classifyEmbed(title, desc string, color int) (string, string) {
+	tl := strings.ToLower(title)
+	dl := strings.ToLower(desc)
+
+	switch {
+	case strings.Contains(tl, "shiny capturado"):
+		return "shiny.caught", "success"
+	case strings.Contains(tl, "shiny encontrado"):
+		return "shiny.seen", "warning"
+	case strings.Contains(tl, "drop raro"):
+		return "drop.rare", "success"
+	case strings.Contains(tl, "ação necessária"):
+		return "account.blocked", "critical"
+	case strings.Contains(dl, "caiu"):
+		return "account.down", "critical"
+	case strings.Contains(dl, "voltou"):
+		return "account.up", "success"
+	case strings.Contains(tl, "sniper"):
+		return "market.sniper", "success"
+	case strings.Contains(tl, "venda") || strings.Contains(tl, "acima da média") || strings.Contains(tl, "mercado"):
+		return "market.sell_alert", "info"
+	case strings.Contains(tl, "relatório diário"):
+		return "daily.report", "info"
+	}
+
+	switch color {
+	case ColorRed:
+		return "alert", "critical"
+	case ColorGold:
+		return "alert", "warning"
+	case ColorGreen:
+		return "alert", "success"
+	default:
+		return "alert", "info"
+	}
+}
+
+func extractNickFromTitle(title string) string {
+	// Patterns like "✨ Shiny encontrado — Ash" or "⚠️ Ash — Ação necessária" or "Red"
+	if idx := strings.Index(title, "—"); idx >= 0 {
+		left := strings.TrimSpace(strings.TrimLeft(title[:idx], "⚠️✨🌟🔴🟢📊🛒 "))
+		right := strings.TrimSpace(title[idx+len("—"):])
+		if strings.Contains(strings.ToLower(right), "ação necessária") {
+			return left
+		}
+		if right != "" && !strings.Contains(right, "/") {
+			return right
+		}
+	}
+	return ""
+}
+
+func stripSimpleMarkdown(s string) string {
+	s = strings.ReplaceAll(s, "**", "")
+	s = strings.ReplaceAll(s, "`", "")
+	return s
+}
+
+func sendDesktopNotification(ctx context.Context, ev AlertEvent) error {
+	bin, err := exec.LookPath("notify-send")
+	if err != nil {
+		return fmt.Errorf("notify-send não encontrado no PATH")
+	}
+
+	urgency := "normal"
+	switch ev.Severity {
+	case "critical":
+		urgency = "critical"
+	case "info":
+		urgency = "low"
+	}
+
+	title := ev.Title
+	if title == "" {
+		title = "PokeMngr"
+	}
+	body := ev.Message
+	if body == "" {
+		body = ev.Type
+	}
+
+	tctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	args := []string{
+		"--app-name=PokeMngr",
+		"--urgency=" + urgency,
+		"--",
+		title,
+		body,
+	}
+	cmd := exec.CommandContext(tctx, bin, args...)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("%w (%s)", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+func runEventHook(ctx context.Context, hookCmd string, ev AlertEvent) error {
+	payload, err := json.Marshal(ev)
+	if err != nil {
+		return err
+	}
+
+	tctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	var cmd *exec.Cmd
+	if runtime.GOOS == "windows" {
+		cmd = exec.CommandContext(tctx, "cmd", "/C", hookCmd)
+	} else {
+		cmd = exec.CommandContext(tctx, "sh", "-c", hookCmd)
+	}
+	cmd.Stdin = bytes.NewReader(payload)
+	cmd.Env = append(os.Environ(),
+		"POKE_EVENT="+ev.Type,
+		"POKE_SEVERITY="+ev.Severity,
+		"POKE_TITLE="+ev.Title,
+		"POKE_MESSAGE="+ev.Message,
+		"POKE_NICK="+ev.Nick,
+		"POKE_TIMESTAMP="+ev.Timestamp,
+	)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("%w (%s)", err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }

@@ -436,6 +436,9 @@ func (s *Store) LoadGlobalSettings() config.GlobalSettings {
 	if gs.MarketSellAlertPct < 5 {
 		gs.MarketSellAlertPct = 30
 	}
+	if strings.TrimSpace(gs.LocalAPIAddr) == "" {
+		gs.LocalAPIAddr = config.DefaultLocalAPIAddr
+	}
 	return gs
 }
 

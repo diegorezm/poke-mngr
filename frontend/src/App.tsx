@@ -13,10 +13,12 @@ import {
   Eye,
   EyeOff,
   Moon,
+  Palette,
   Sun,
 } from "lucide-react";
 import { api } from "./lib/api";
 import {
+  ExternalTheme,
   GlobalSettings,
   TelemetrySnapshot,
   fmtBytes,
@@ -47,7 +49,7 @@ type TabId =
   | "chat"
   | "config";
 
-type DsTheme = "day" | "night";
+type DsTheme = "day" | "night" | "noctalia";
 
 const NAV_ITEMS: {
   id: TabId;
@@ -89,12 +91,68 @@ const DEFAULT_SETTINGS: GlobalSettings = {
   deckUltra: false,
   deckReduceMotion: true,
   deckHuntExt: false,
+  localApiEnabled: false,
+  localApiAddr: "127.0.0.1:47890",
+  localApiToken: "",
+  desktopNotifyEnabled: false,
+  eventHookCommand: "",
 };
+
+const EMPTY_EXTERNAL_THEME: ExternalTheme = {
+  available: false,
+  name: "Noctalia",
+  appearance: "dark",
+  path: "",
+  vars: {},
+  updatedAt: 0,
+};
+
+let appliedExternalVarKeys: string[] = [];
+
+function clearExternalThemeVars(el: HTMLElement) {
+  for (const key of appliedExternalVarKeys) {
+    el.style.removeProperty(key);
+  }
+  appliedExternalVarKeys = [];
+}
+
+function applyDocumentTheme(theme: DsTheme, externalTheme: ExternalTheme) {
+  const root = document.documentElement;
+  clearExternalThemeVars(root);
+
+  if (theme === "noctalia" && externalTheme.available) {
+    root.setAttribute("data-theme", "noctalia");
+    root.setAttribute("data-appearance", externalTheme.appearance || "dark");
+    const nextKeys: string[] = [];
+    for (const [k, v] of Object.entries(externalTheme.vars || {})) {
+      if (k.startsWith("--") && typeof v === "string" && v.trim() !== "") {
+        root.style.setProperty(k, v);
+        nextKeys.push(k);
+      }
+    }
+    appliedExternalVarKeys = nextKeys;
+    return;
+  }
+
+  root.removeAttribute("data-appearance");
+  if (theme === "night" || (theme === "noctalia" && !externalTheme.available)) {
+    root.setAttribute("data-theme", "night");
+  } else {
+    root.removeAttribute("data-theme");
+  }
+}
+
+function nextThemeMode(cur: DsTheme, hasExternal: boolean): DsTheme {
+  if (cur === "day") return "night";
+  if (cur === "night") return hasExternal ? "noctalia" : "day";
+  return "day";
+}
 
 function readInitialTheme(): DsTheme {
   try {
     const saved = localStorage.getItem("pokemngr.dsTheme");
-    return saved === "night" ? "night" : "day";
+    if (saved === "night" || saved === "noctalia") return saved;
+    return "day";
   } catch {
     return "day";
   }
@@ -147,6 +205,7 @@ class TabErrorBoundary extends React.Component<
 export function App() {
   const [tab, setTab] = useState<TabId>("dashboard");
   const [theme, setTheme] = useState<DsTheme>(readInitialTheme);
+  const [externalTheme, setExternalTheme] = useState<ExternalTheme>(EMPTY_EXTERNAL_THEME);
   const [snap, setSnap] = useState<TelemetrySnapshot>(() => ({
     serverTimeMs: Date.now(),
     bridgePort: 0,
@@ -157,13 +216,9 @@ export function App() {
   const [dragId, setDragId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (theme === "night") {
-      document.documentElement.setAttribute("data-theme", "night");
-    } else {
-      document.documentElement.removeAttribute("data-theme");
-    }
+    applyDocumentTheme(theme, externalTheme);
     saveTheme(theme);
-  }, [theme]);
+  }, [theme, externalTheme]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -175,9 +230,12 @@ export function App() {
   useEffect(() => {
     api.getSnapshot().then(setSnap).catch(() => {});
     api.getSettings().then(setSettings).catch(() => {});
-    const off = api.onTelemetry((next) => setSnap(next));
+    api.getExternalTheme().then(setExternalTheme).catch(() => {});
+    const offTelemetry = api.onTelemetry((next) => setSnap(next));
+    const offTheme = api.onExternalTheme((next) => setExternalTheme(next));
     return () => {
-      if (typeof off === "function") off();
+      if (typeof offTelemetry === "function") offTelemetry();
+      if (typeof offTheme === "function") offTheme();
     };
   }, []);
 
@@ -207,11 +265,11 @@ export function App() {
       {/* Pokédex Red Edition Hardware Sidebar */}
       <aside className="w-60 shrink-0 ds-sidebar flex flex-col">
         {/* Iconic Pokédex Crimson Bezel + Blue Camera Lens + RGB LEDs */}
-        <div className="bg-gradient-to-b from-[#e04338] to-[#c72d23] border-b-[1.5px] border-[#1b1f26] px-3.5 py-3 flex items-center gap-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
+        <div className="ds-pokedex-bezel border-b-[1.5px] border-[#1b1f26] px-3.5 py-3 flex items-center gap-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
           <div className="pokedex-lens" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-[15px] text-white tracking-tight leading-none">
+              <span className="font-bold text-[15px] tracking-tight leading-none">
                 PokeMngr
               </span>
               <span className="inline-flex items-center gap-1" aria-hidden="true">
@@ -220,7 +278,7 @@ export function App() {
                 <span className="w-2 h-2 rounded-full bg-[#4ade80] border border-[#1b1f26]" />
               </span>
             </div>
-            <div className="font-mono-num text-[10px] font-semibold text-red-100/90 mt-0.5 tracking-wider">
+            <div className="ds-pokedex-bezel-sub font-mono-num text-[10px] font-semibold mt-0.5 tracking-wider">
               DEX-OS · BRIDGE WS
             </div>
           </div>
@@ -240,7 +298,7 @@ export function App() {
                 onClick={() => setTab(item.id)}
                 className={`group w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-semibold transition-all duration-120 cursor-pointer ${
                   active
-                    ? "bg-[var(--dex-red)] text-white border-[1.5px] border-[#1b1f26] shadow-[0_2px_0_#1b1f26]"
+                    ? "ds-nav-active bg-[var(--dex-red)] text-white border-[1.5px] border-[#1b1f26] shadow-[0_2px_0_#1b1f26]"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--panel-bg)] border-[1.5px] border-transparent hover:border-[var(--border-mid)]"
                 }`}
               >
@@ -253,7 +311,7 @@ export function App() {
                   <span className="truncate">{item.label}</span>
                 </span>
                 {active && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />
+                  <span className="ds-nav-active-dot w-1.5 h-1.5 rounded-full bg-white shrink-0" />
                 )}
               </button>
             );
@@ -338,13 +396,21 @@ export function App() {
 
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => setTheme((t) => (t === "day" ? "night" : "day"))}
+              onClick={() => setTheme((t) => nextThemeMode(t, externalTheme.available))}
               className="ds-btn ds-btn-slate ds-btn-sm"
-              title="Alternar entre Pokédex Red (Claro) e Smoked Carbon (Escuro)"
+              title={
+                externalTheme.available
+                  ? "Alternar tema: Pokédex Claro → Carbon Dark → Noctalia"
+                  : "Alternar entre Pokédex Red (Claro) e Smoked Carbon (Escuro)"
+              }
             >
               {theme === "day" ? (
                 <>
                   <Moon className="w-3.5 h-3.5" /> Carbon Dark
+                </>
+              ) : theme === "night" && externalTheme.available ? (
+                <>
+                  <Palette className="w-3.5 h-3.5" /> {externalTheme.name || "Noctalia"}
                 </>
               ) : (
                 <>

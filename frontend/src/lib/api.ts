@@ -5,6 +5,7 @@ import type {
   ActivePokemonSheet,
   ChatEvent,
   ChatMessage,
+  ExternalTheme,
   GlobalSettings,
   HuntExtStatus,
   HuntsCatalog,
@@ -58,7 +59,10 @@ export const api = {
   getAutostart: () => invoke<boolean>("GetAutostart"),
   setAutostart: (enabled: boolean) => invoke<void>("SetAutostart", enabled),
   testDiscordWebhook: (url: string) => invoke<void>("TestDiscordWebhook", url),
+  testDesktopNotification: () => invoke<void>("TestDesktopNotification"),
   sendDailyReportNow: (url: string) => invoke<void>("SendDailyReportNow", url),
+  getExternalTheme: () => invoke<ExternalTheme>("GetExternalTheme"),
+  reloadExternalTheme: () => invoke<boolean>("ReloadExternalTheme"),
   getBookmarkletCode: () => invoke<string>("GetBookmarkletCode"),
   getHuntExtStatus: () => invoke<HuntExtStatus>("GetHuntExtStatus"),
   setHuntExtEnabled: (enabled: boolean) =>
@@ -187,6 +191,12 @@ export const api = {
   onChat: (cb: (ev: ChatEvent) => void) => {
     return Events.On("chat", (ev) => {
       const data = ev?.data as ChatEvent | undefined;
+      if (data) cb(data);
+    });
+  },
+  onExternalTheme: (cb: (theme: ExternalTheme) => void) => {
+    return Events.On("theme:external", (ev) => {
+      const data = ev?.data as ExternalTheme | undefined;
       if (data) cb(data);
     });
   },

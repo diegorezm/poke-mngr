@@ -180,6 +180,20 @@ export interface GlobalSettings {
   deckUltra: boolean;
   deckReduceMotion: boolean;
   deckHuntExt: boolean;
+  localApiEnabled: boolean;
+  localApiAddr: string;
+  localApiToken: string;
+  desktopNotifyEnabled: boolean;
+  eventHookCommand: string;
+}
+
+export interface ExternalTheme {
+  available: boolean;
+  name: string;
+  appearance: "dark" | "light";
+  path: string;
+  vars: Record<string, string>;
+  updatedAt: number;
 }
 
 export interface ProbeResult {

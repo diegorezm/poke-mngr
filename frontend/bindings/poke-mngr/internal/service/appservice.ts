@@ -108,6 +108,10 @@ export function GetChatMessages(canal: string): $CancellablePromise<pokeidle$0.C
     return $Call.ByID(4246954345, canal);
 }
 
+export function GetExternalTheme(): $CancellablePromise<$models.ExternalTheme> {
+    return $Call.ByID(1051391209);
+}
+
 export function GetGameURL(accountID: number): $CancellablePromise<string> {
     return $Call.ByID(242899094, accountID);
 }
@@ -252,6 +256,10 @@ export function RefreshLivesStatus(): $CancellablePromise<lives$0.CentralState> 
     return $Call.ByID(2107127441);
 }
 
+export function ReloadExternalTheme(): $CancellablePromise<boolean> {
+    return $Call.ByID(413795620);
+}
+
 export function ReorderAccounts(ids: number[] | null): $CancellablePromise<void> {
     return $Call.ByID(2043918380, ids);
 }
@@ -330,6 +338,10 @@ export function StopLivePlayer(accountID: number, site: string, slot: number): $
 
 export function TestAccount(id: number): $CancellablePromise<pokeidle$0.ProbeResult> {
     return $Call.ByID(377076604, id);
+}
+
+export function TestDesktopNotification(): $CancellablePromise<void> {
+    return $Call.ByID(861784140);
 }
 
 export function TestDiscordWebhook(webhookURL: string): $CancellablePromise<void> {

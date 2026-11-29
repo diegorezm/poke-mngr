@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+API_URL="${POKE_MNGR_API_URL:-http://127.0.0.1:47890}"
+API_TOKEN="${POKE_MNGR_API_TOKEN:-}"
+
+usage() {
+  cat <<'EOF'
+Uso: poke-mngr-ctl <comando> [args...]
+
+Variáveis de ambiente:
+  POKE_MNGR_API_URL    URL base da API local (padrão: http://127.0.0.1:47890)
+  POKE_MNGR_API_TOKEN  Token Bearer opcional
+
+Comandos:
+  health                     Testa se a API local está ativa
+  status [--json]            Resumo das contas (ou JSON bruto)
+  accounts                   Lista contas com estado, hunt, ouro/h e shinies
+  telemetry                  Snapshot completo em JSON
+  events                     Acompanha eventos em tempo real (SSE)
+  restart <id>               Reinicia conexão da conta
+  hunt <id> <slug>           Troca a hunt da conta
+  cancel-hunt <id>           Cancela troca de hunt pendente
+  claim-pass [id|all]        Resgata passe da conta ou de todas (padrão: all)
+  sell-depot <id>            Vende o depósito da conta
+  window [show|hide|toggle]  Controla a janela principal (padrão: toggle)
+  deck [open|close]          Abre ou fecha todas as telas do Deck
+  theme-reload               Força recarga do tema sincronizado (Noctalia)
+  menu                       Menu interativo rápido via noctalia dmenu
+EOF
+}
+
+curl_api() {
+  local method="$1"
+  local path="$2"
+  local data="${3:-}"
+  local args=(-fsS -X "$method")
+  if [[ -n "$API_TOKEN" ]]; then
+    args+=(-H "Authorization: Bearer ${API_TOKEN}")
+  fi
+  if [[ -n "$data" ]]; then
+    args+=(-H "Content-Type: application/json" -d "$data")
+  fi
+  curl "${args[@]}" "${API_URL}${path}"
+}
+
+need_jq() {
+  if ! command -v jq >/dev/null 2>&1; then
+    echo "erro: 'jq' não encontrado no PATH" >&2
+    exit 1
+  fi
+}
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+  health)
+    curl_api GET /healthz
+    echo
+    ;;
+
+  status)
+    if [[ "${1:-}" == "--json" ]]; then
+      curl_api GET /api/status
+      echo
+    else
+      need_jq
+      curl_api GET /api/status | jq -r '
+        "Online: \(.online)/\(.total) | Ouro/h: \(.totalGoldPerHour|floor) | XP/h: \(.totalXpPerHour|floor) | Shinies: \(.sessionShiniesCaught)/\(.sessionShiniesSeen) | Passes: \(.passesReady)"
+      '
+    fi
+    ;;
+
+  accounts)
+    need_jq
+    curl_api GET /api/status | jq -r '
+      .accounts[] |
+      "#\(.id)\t\(.nick)\t\(.state)\tLv\(.level)\t\(.huntName // .huntSlug // "-")\t\(.goldPerHour|floor)g/h\tS:\(.shiniesCaught)/\(.shiniesSeen)\tPass:\(if .passCanClaim then "SIM" else "-" end)"
+    ' | column -t -s $'\t'
+    ;;
+
+  telemetry)
+    curl_api GET /api/telemetry
+    echo
+    ;;
+
+  events)
+    args=(-N -sS)
+    if [[ -n "$API_TOKEN" ]]; then
+      args+=(-H "Authorization: Bearer ${API_TOKEN}")
+    fi
+    exec curl "${args[@]}" "${API_URL}/api/events"
+    ;;
+
+  restart)
+    id="${1:?Informe o ID da conta}"
+    curl_api POST "/api/accounts/${id}/restart"
+    echo
+    ;;
+
+  hunt)
+    id="${1:?Informe o ID da conta}"
+    slug="${2:?Informe o slug da hunt}"
+    need_jq
+    payload="$(jq -nc --arg slug "$slug" '{slug: $slug}')"
+    curl_api POST "/api/accounts/${id}/hunt" "$payload"
+    echo
+    ;;
+
+  cancel-hunt)
+    id="${1:?Informe o ID da conta}"
+    curl_api DELETE "/api/accounts/${id}/hunt/pending"
+    echo
+    ;;
+
+  claim-pass)
+    target="${1:-all}"
+    if [[ "$target" == "all" ]]; then
+      curl_api POST "/api/pass/claim-all"
+    else
+      curl_api POST "/api/accounts/${target}/claim-pass"
+    fi
+    echo
+    ;;
+
+  sell-depot)
+    id="${1:?Informe o ID da conta}"
+    curl_api POST "/api/accounts/${id}/sell-depot"
+    echo
+    ;;
+
+  window)
+    action="${1:-toggle}"
+    case "$action" in
+      show|hide|toggle) curl_api POST "/api/window/${action}"; echo ;;
+      *) echo "ação inválida: $action (use show|hide|toggle)" >&2; exit 1 ;;
+    esac
+    ;;
+
+  deck)
+    action="${1:?Use open ou close}"
+    case "$action" in
+      open|close) curl_api POST "/api/deck/${action}"; echo ;;
+      *) echo "ação inválida: $action (use open|close)" >&2; exit 1 ;;
+    esac
+    ;;
+
+  theme-reload)
+    curl_api POST "/api/theme/reload"
+    echo
+    ;;
+
+  menu)
+    if ! command -v noctalia >/dev/null 2>&1; then
+      echo "erro: 'noctalia' não encontrado no PATH" >&2
+      exit 1
+    fi
+    choice="$(printf '%s\n' \
+      "Abrir / Alternar PokeMngr" \
+      "Resgatar Todos os Passes" \
+      "Abrir Telas do Deck" \
+      "Fechar Telas do Deck" \
+      "Recarregar Tema Noctalia" \
+      | noctalia dmenu -p "PokeMngr")" || exit 0
+    case "$choice" in
+      "Abrir / Alternar PokeMngr") "$0" window toggle >/dev/null ;;
+      "Resgatar Todos os Passes")  "$0" claim-pass all >/dev/null ;;
+      "Abrir Telas do Deck")       "$0" deck open >/dev/null ;;
+      "Fechar Telas do Deck")      "$0" deck close >/dev/null ;;
+      "Recarregar Tema Noctalia")  "$0" theme-reload >/dev/null ;;
+    esac
+    ;;
+
+  -h|--help|help)
+    usage
+    ;;
+
+  *)
+    echo "comando desconhecido: $cmd" >&2
+    usage >&2
+    exit 1
+    ;;
+esac

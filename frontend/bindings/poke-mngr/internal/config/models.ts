@@ -71,6 +71,11 @@ export interface GlobalSettings {
     "deckUltra": boolean;
     "deckReduceMotion": boolean;
     "deckHuntExt": boolean;
+    "localApiEnabled": boolean;
+    "localApiAddr": string;
+    "localApiToken": string;
+    "desktopNotifyEnabled": boolean;
+    "eventHookCommand": string;
 }
 
 export interface ProxyConfig {
