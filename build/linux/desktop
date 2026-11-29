@@ -1,13 +1,11 @@
 [Desktop Entry]
 Version=1.0
-Name=My Product
-Comment=A poke-mngr application
-# The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/poke-mngr.exe %u
+Name=PokeMngr
+Comment=Gerenciador Desktop multi-conta para PokéIdle
+Exec=poke-mngr %u
 Terminal=false
 Type=Application
-Icon=poke-mngr.exe
-Categories=Utility;
-StartupWMClass=poke-mngr.exe
+Icon=poke-mngr
+Categories=Game;Utility;
+StartupWMClass=poke-mngr
 
- 

@@ -29,6 +29,14 @@ tasks:
     cmds:
       - task: "{{.GOOS}}:package"
 
+  package:appimage:
+    summary: Packages a production Linux AppImage
+    cmds:
+      - task: linux:create:appimage
+        vars:
+          APP_VERSION: '{{.APP_VERSION}}'
+          UPDATE_REPO: '{{.UPDATE_REPO}}'
+
   run:
     summary: Runs the application
     cmds:

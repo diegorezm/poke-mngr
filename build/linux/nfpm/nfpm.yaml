@@ -3,26 +3,26 @@
 #
 # The lines below are called `modelines`. See `:help modeline`
 
-name: "poke-mngr.exe"
+name: "poke-mngr"
 arch: ${GOARCH}
 platform: "linux"
-version: "0.1.0"
+version: "1.2.0"
 section: "default"
 priority: "extra"
 maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
-description: "A poke-mngr application"
-vendor: "My Company"
-homepage: "https://wails.io"
-license: "MIT"
+description: "Gerenciador Desktop multi-conta para PokéIdle"
+vendor: "PokeMngr"
+homepage: "https://github.com/diegorezm/poke-mngr"
+license: "GPL-3.0"
 release: "1"
 
 contents:
-  - src: "./bin/poke-mngr.exe"
-    dst: "/usr/local/bin/poke-mngr.exe"
+  - src: "./bin/poke-mngr"
+    dst: "/usr/local/bin/poke-mngr"
   - src: "./build/appicon.png"
-    dst: "/usr/share/icons/hicolor/128x128/apps/poke-mngr.exe.png"
-  - src: "./build/linux/poke-mngr.exe.desktop"
-    dst: "/usr/share/applications/poke-mngr.exe.desktop"
+    dst: "/usr/share/icons/hicolor/128x128/apps/poke-mngr.png"
+  - src: "./build/linux/poke-mngr.desktop"
+    dst: "/usr/share/applications/poke-mngr.desktop"
 
 # Default dependencies for the GTK4 + WebKitGTK 6.0 stack (Ubuntu 24.04+ / Debian 13+)
 depends:

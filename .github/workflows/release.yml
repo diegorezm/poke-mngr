@@ -139,10 +139,60 @@ jobs:
             bin/poke-mngr-server-linux-amd64
             bin/SHA256SUMS-linux.txt
 
+  build-linux-appimage:
+    name: Linux Desktop AppImage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolver versão da Release
+        id: meta
+        run: |
+          RAW="${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}"
+          VER="${RAW#v}"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependências GTK4, WebKitGTK 6.0 e empacotamento AppImage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-4-dev \
+            libwebkitgtk-6.0-dev \
+            libx11-dev \
+            patchelf \
+            desktop-file-utils \
+            librsvg2-bin
+
+      - name: Instalar Wails v3 CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+
+      - name: Compilar binário desktop Linux e empacotar AppImage
+        run: |
+          wails3 task linux:create:appimage APP_VERSION=${{ steps.meta.outputs.version }} UPDATE_REPO=${{ github.repository }}
+          (cd bin && sha256sum poke-mngr-x86_64.AppImage > SHA256SUMS-linux-appimage.txt)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-appimage-release
+          path: |
+            bin/poke-mngr-x86_64.AppImage
+            bin/SHA256SUMS-linux-appimage.txt
+
   publish:
     name: Publicar GitHub Release
     if: github.ref_type == 'tag'
-    needs: [build-windows, build-linux-server]
+    needs: [build-windows, build-linux-server, build-linux-appimage]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -155,7 +205,8 @@ jobs:
           cp dist/windows-release/poke-mngr-amd64-installer.exe release/
           cp dist/windows-release/poke-mngr-windows-amd64-portable.zip release/
           cp dist/linux-release/poke-mngr-server-linux-amd64 release/
-          cat dist/windows-release/SHA256SUMS-windows.txt dist/linux-release/SHA256SUMS-linux.txt > release/SHA256SUMS.txt
+          cp dist/linux-appimage-release/poke-mngr-x86_64.AppImage release/
+          cat dist/windows-release/SHA256SUMS-windows.txt dist/linux-release/SHA256SUMS-linux.txt dist/linux-appimage-release/SHA256SUMS-linux-appimage.txt > release/SHA256SUMS.txt
           cat release/SHA256SUMS.txt
 
       - name: Publicar na Release
@@ -166,4 +217,5 @@ jobs:
             release/poke-mngr-amd64-installer.exe
             release/poke-mngr-windows-amd64-portable.zip
             release/poke-mngr-server-linux-amd64
+            release/poke-mngr-x86_64.AppImage
             release/SHA256SUMS.txt

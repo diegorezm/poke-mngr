@@ -92,6 +92,10 @@ func main() {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: false,
 		},
+		Linux: application.LinuxOptions{
+			DisableQuitOnLastWindowClosed: true,
+			ProgramName:                   "poke-mngr",
+		},
 		OnShutdown: func() {
 			quitting.Store(true)
 			appSvc.CloseAllGameWindows()
