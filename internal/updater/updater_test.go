@@ -13,7 +13,7 @@ import (
 )
 
 func TestUpdaterCheckAndSHA256Mismatch(t *testing.T) {
-	payload := []byte("fake-nsis-binary-content")
+	payload := []byte("fake-installer-binary-content")
 	realSum := sha256.Sum256(payload)
 	realHex := hex.EncodeToString(realSum[:])
 	wrongHex := strings.Repeat("f", 64)
@@ -37,9 +37,15 @@ func TestUpdaterCheckAndSHA256Mismatch(t *testing.T) {
 						BrowserDownloadURL: srv.URL + "/releases/download/v0.9.0/poke-mngr-amd64-installer.exe",
 						Digest:             "sha256:" + wrongHex,
 					},
+					{
+						Name:               "poke-mngr-x86_64.AppImage",
+						BrowserDownloadURL: srv.URL + "/releases/download/v0.9.0/poke-mngr-x86_64.AppImage",
+						Digest:             "sha256:" + wrongHex,
+					},
 				},
 			})
-		case "/releases/download/v0.9.0/poke-mngr-amd64-installer.exe":
+		case "/releases/download/v0.9.0/poke-mngr-amd64-installer.exe",
+			"/releases/download/v0.9.0/poke-mngr-x86_64.AppImage":
 			_, _ = w.Write(payload)
 		default:
 			http.NotFound(w, r)
@@ -61,8 +67,15 @@ func TestUpdaterCheckAndSHA256Mismatch(t *testing.T) {
 	if !st.Available || st.Latest != "0.9.0" || st.Error != "" {
 		t.Fatalf("expected v0.9.0 available, got %+v", st)
 	}
-	if st.InstallerName != "poke-mngr-amd64-installer.exe" {
-		t.Fatalf("expected installer asset detected, got %q", st.InstallerName)
+	switch runtime.GOOS {
+	case "windows":
+		if st.InstallerName != "poke-mngr-amd64-installer.exe" {
+			t.Fatalf("expected windows installer asset, got %q", st.InstallerName)
+		}
+	case "linux":
+		if st.InstallerName != "poke-mngr-x86_64.AppImage" {
+			t.Fatalf("expected linux AppImage asset, got %q", st.InstallerName)
+		}
 	}
 
 	// Second check should hit 304 ETag

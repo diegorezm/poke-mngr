@@ -251,7 +251,7 @@ export function UpdateBanner() {
         </div>
       </div>
       {showNotes && d.notes && (
-        <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-white border-2 border-[var(--border-dark)] p-2.5 font-sans text-[11px] leading-relaxed text-[#242b34]">
+        <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--panel-alt)] border-2 border-[var(--border-dark)] p-2.5 font-sans text-[11px] leading-relaxed text-[var(--ink)]">
           {d.notes}
         </pre>
       )}
@@ -340,7 +340,7 @@ export function UpdateSection({
             )}
           </div>
           {d.notes && (
-            <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-words rounded-md bg-white border-2 border-[var(--border-dark)] p-2.5 font-sans text-[11px] leading-relaxed text-[#242b34]">
+            <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--panel-alt)] border-2 border-[var(--border-dark)] p-2.5 font-sans text-[11px] leading-relaxed text-[var(--ink)]">
               {d.notes}
             </pre>
           )}
@@ -349,8 +349,9 @@ export function UpdateSection({
           )}
           {d.canApply && (
             <div className="text-[11px] opacity-80">
-              O instalador NSIS é verificado por SHA-256 e roda silenciosamente; suas contas e banco de dados em{" "}
-              <code className="font-mono">%LOCALAPPDATA%\PokeMngr</code> são preservados.
+              {(d.installerName || "").toLowerCase().endsWith(".appimage")
+                ? "O AppImage é verificado por SHA-256 e substituído automaticamente; suas contas e banco de dados são preservados."
+                : "O instalador NSIS é verificado por SHA-256 e roda silenciosamente; suas contas e banco de dados são preservados."}
             </div>
           )}
         </div>

@@ -13,7 +13,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -79,7 +78,8 @@ type releaseAsset struct {
 	Size               int64  `json:"size"`
 }
 
-// Updater checks GitHub Releases, verifies SHA-256, and triggers the Windows NSIS installer.
+// Updater checks GitHub Releases, verifies SHA-256, and applies updates
+// (Windows NSIS silent installer or Linux AppImage atomic swap).
 type Updater struct {
 	mu           sync.RWMutex
 	applyMu      sync.Mutex
@@ -91,6 +91,7 @@ type Updater struct {
 	isDev        bool
 	httpCli      *http.Client
 	onBeforeExit func()
+	exitFn       func(int)
 
 	etag            string
 	latest          string
@@ -224,13 +225,7 @@ func (u *Updater) applyCapabilityLocked() (bool, string) {
 	if u.isDev {
 		return false, "Em modo desenvolvimento (task dev), atualize via git pull ou baixe na página da Release."
 	}
-	if runtime.GOOS != "windows" {
-		return false, "A instalação automática silenciosa está disponível apenas no Windows. Baixe pela página da Release."
-	}
-	if u.installerURL == "" {
-		return false, "O instalador NSIS desta Release ainda não foi publicado. Baixe pela página da Release."
-	}
-	return true, ""
+	return platformApplyCapability(u.installerURL)
 }
 
 // Check queries GitHub Releases and updates internal state. Errors are stored in State.Error.
@@ -320,7 +315,7 @@ func (u *Updater) ingestRelease(rel *releasePayload, etag string) error {
 				checksumURL = a.BrowserDownloadURL
 			}
 		}
-		if inst.Name == "" && isWindowsInstallerAsset(lower) {
+		if inst.Name == "" && isPlatformInstallerAsset(lower) {
 			if strings.HasPrefix(a.BrowserDownloadURL, u.downloadBase) {
 				inst = a
 			}
@@ -350,19 +345,6 @@ func (u *Updater) ingestRelease(rel *releasePayload, etag string) error {
 	u.checkedAt = time.Now().UnixMilli()
 	u.mu.Unlock()
 	return nil
-}
-
-func isWindowsInstallerAsset(lowerName string) bool {
-	if !strings.HasSuffix(lowerName, ".exe") {
-		return false
-	}
-	if strings.Contains(lowerName, "arm64") && runtime.GOARCH == "amd64" {
-		return false
-	}
-	if strings.Contains(lowerName, "amd64") && runtime.GOARCH == "arm64" {
-		return false
-	}
-	return strings.Contains(lowerName, "installer") || strings.Contains(lowerName, "setup")
 }
 
 func (u *Updater) setStep(step string) {
@@ -415,32 +397,27 @@ func (u *Updater) Apply(ctx context.Context) (ApplyResult, error) {
 		return ApplyResult{}, fmt.Errorf("não foi possível validar o SHA-256 desta Release; baixe manualmente pela página da Release")
 	}
 
-	u.setStep("Baixando instalador…")
-	folder, err := os.MkdirTemp("", "pokemngr-update-*")
+	u.setStep("Baixando atualização…")
+	targetPath, cleanup, err := prepareDownloadTarget(instName)
 	if err != nil {
-		return ApplyResult{}, fmt.Errorf("criar pasta temporária: %w", err)
+		return ApplyResult{}, err
 	}
-	safeName := filepath.Base(instName)
-	if safeName == "" || safeName == "." || !strings.HasSuffix(strings.ToLower(safeName), ".exe") {
-		safeName = "poke-mngr-installer.exe"
-	}
-	targetPath := filepath.Join(folder, safeName)
 
 	gotSHA, err := u.downloadAndHash(ctx, instURL, targetPath, ua)
 	if err != nil {
-		_ = os.RemoveAll(folder)
+		cleanup()
 		return ApplyResult{}, err
 	}
 
 	if !strings.EqualFold(gotSHA, expectedSHA) {
-		_ = os.RemoveAll(folder)
+		cleanup()
 		return ApplyResult{}, fmt.Errorf("SHA-256 do arquivo baixado não confere com a Release — instalação abortada")
 	}
 
-	u.setStep("Iniciando instalador silencioso…")
-	if err := launchSilentInstaller(targetPath); err != nil {
-		_ = os.RemoveAll(folder)
-		return ApplyResult{}, fmt.Errorf("falha ao iniciar instalador: %w", err)
+	u.setStep("Aplicando atualização…")
+	if err := applyDownloadedUpdate(targetPath); err != nil {
+		cleanup()
+		return ApplyResult{}, fmt.Errorf("falha ao aplicar atualização: %w", err)
 	}
 
 	msg := fmt.Sprintf("Instalando a versão %s. O PokeMngr vai fechar e reabrir automaticamente.", latest)
@@ -448,12 +425,16 @@ func (u *Updater) Apply(ctx context.Context) (ApplyResult, error) {
 	u.doneMsg = msg
 	u.mu.Unlock()
 
+	exitFn := u.exitFn
+	if exitFn == nil {
+		exitFn = os.Exit
+	}
 	go func() {
 		time.Sleep(1500 * time.Millisecond)
 		if u.onBeforeExit != nil {
 			u.onBeforeExit()
 		}
-		os.Exit(0)
+		exitFn(0)
 	}()
 
 	return ApplyResult{
