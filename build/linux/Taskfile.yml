@@ -130,6 +130,7 @@ tasks:
       - mkdir -p "{{.BUILD_DIR}}"
       - cp ../../appicon.png "{{.ICON}}"
       - wails3 generate appimage -binary "{{.APP_BINARY}}" -icon "{{.ICON}}" -desktopfile "{{.DESKTOP_FILE}}" -outputdir "{{.OUTPUT_DIR}}" -builddir "{{.BUILD_DIR}}"
+      - bash ./bundle-gio-tls.sh "{{.BUILD_DIR}}" "{{.OUTPUT_DIR}}" "{{.APP_NAME}}"
     vars:
       APP_NAME: '{{.APP_NAME}}'
       APP_BINARY: '../../../bin/{{.APP_NAME}}'
