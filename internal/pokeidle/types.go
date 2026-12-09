@@ -124,9 +124,11 @@ type AccountTelemetry struct {
 	PokedexCount   int               `json:"pokedexCount"`
 	Session        SessionTelemetry  `json:"session"`
 	Pass           PassSnapshot      `json:"pass"`
-	PvpAuto        bool              `json:"pvpAuto"`
-	ServerOffsetMs int64             `json:"serverOffsetMs"`
-	UpdatedAt      int64             `json:"updatedAt"`
+	PvpAuto        bool                  `json:"pvpAuto"`
+	ManualPause    ManualPauseSnapshot   `json:"manualPause"`
+	Routines       RoutineStatusSnapshot `json:"routines"`
+	ServerOffsetMs int64                 `json:"serverOffsetMs"`
+	UpdatedAt      int64                 `json:"updatedAt"`
 }
 
 type TelemetrySnapshot struct {

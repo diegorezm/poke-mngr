@@ -98,6 +98,7 @@ type ItemCatalog struct {
 	potions []ShopItemMeta
 	revives []ShopItemMeta
 	byID    map[int]ShopItemMeta
+	byName  map[string]int
 	display map[int]ItemDisplayMeta
 	loaded  time.Time
 }
@@ -107,6 +108,7 @@ func NewItemCatalog() *ItemCatalog {
 		client:  &http.Client{Timeout: 15 * time.Second},
 		potions: append([]ShopItemMeta(nil), DefaultNPCPotions...),
 		byID:    map[int]ShopItemMeta{},
+		byName:  map[string]int{},
 		display: map[int]ItemDisplayMeta{},
 	}
 	for _, p := range ic.potions {
@@ -259,6 +261,12 @@ func (ic *ItemCatalog) EnsureLoaded(ctx context.Context) {
 			potions = append(potions, meta)
 		}
 		ic.byID[id] = meta
+		if rawName != "" {
+			ic.byName[strings.ToLower(strings.TrimSpace(rawName))] = id
+		}
+		if dispName != "" {
+			ic.byName[strings.ToLower(strings.TrimSpace(dispName))] = id
+		}
 	}
 
 	// Ensure special server-only items (70010..70070) remain populated
@@ -290,6 +298,15 @@ func (ic *ItemCatalog) Display(id int) (ItemDisplayMeta, bool) {
 	defer ic.mu.RUnlock()
 	m, ok := ic.display[id]
 	return m, ok
+}
+
+func (ic *ItemCatalog) IDByName(name string) int {
+	if ic == nil {
+		return 0
+	}
+	ic.mu.RLock()
+	defer ic.mu.RUnlock()
+	return ic.byName[strings.ToLower(strings.TrimSpace(name))]
 }
 
 func (ic *ItemCatalog) AllDisplay() map[string]ItemDisplayMeta {
@@ -392,6 +409,7 @@ type CreatureAttack struct {
 type CreatureMeta struct {
 	PokeID      int
 	Name        string
+	Rarity      string
 	Looktype    int
 	Types       []string
 	Loot        []string
@@ -404,6 +422,10 @@ type CreatureMeta struct {
 	EvolvesToID int
 	EvolveLevel int
 	Attacks     []CreatureAttack
+}
+
+func (cm CreatureMeta) BST() int {
+	return cm.BaseHP + cm.BaseAtk + cm.BaseDef + cm.BaseSpAtk + cm.BaseSpDef + cm.BaseSpeed
 }
 
 var outlandPrefixes = []string{
@@ -540,6 +562,7 @@ func (cc *CreatureCatalog) EnsureLoaded(ctx context.Context) {
 			cm := CreatureMeta{
 				PokeID:      pid,
 				Name:        asString(c["name"]),
+				Rarity:      strings.ToUpper(asString(c["rarity"])),
 				Looktype:    asInt(c["looktype"]),
 				Types:       tipos,
 				Loot:        loot,
@@ -616,6 +639,41 @@ func (cc *CreatureCatalog) Get(pokeID int) (CreatureMeta, bool) {
 	defer cc.mu.RUnlock()
 	m, ok := cc.byID[pokeID]
 	return m, ok
+}
+
+func (cc *CreatureCatalog) Loaded() bool {
+	if cc == nil {
+		return false
+	}
+	cc.mu.RLock()
+	defer cc.mu.RUnlock()
+	return len(cc.byID) > 0
+}
+
+// StageOf returns the evolution stage (0 = base, 1 = 2nd stage, 2 = 3rd stage).
+func (cc *CreatureCatalog) StageOf(pokeID int) int {
+	if cc == nil || pokeID <= 0 {
+		return 0
+	}
+	cc.mu.RLock()
+	defer cc.mu.RUnlock()
+	pre := make(map[int]int, len(cc.byID)/2)
+	for id, cm := range cc.byID {
+		if cm.EvolvesToID > 0 {
+			pre[cm.EvolvesToID] = id
+		}
+	}
+	stage := 0
+	cur := pokeID
+	for stage < 2 {
+		prev, ok := pre[cur]
+		if !ok {
+			break
+		}
+		cur = prev
+		stage++
+	}
+	return stage
 }
 
 func (cc *CreatureCatalog) ByName(name string) (CreatureMeta, bool) {

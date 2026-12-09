@@ -28,7 +28,7 @@ func TestAutomationLoopNoRecursiveRLockDeadlock(t *testing.T) {
 		Enabled: true,
 		Options: config.DefaultAccountOptions(),
 	}
-	ac := NewAccountConnection(acc, config.DefaultGlobalSettings(), st, NewNotifier(""), NewItemCatalog(), nil, nil)
+	ac := NewAccountConnection(acc, config.DefaultGlobalSettings(), st, NewNotifier(""), NewItemCatalog(), nil, nil, nil, nil)
 	ac.handleWelcome(map[string]any{
 		"estado": map[string]any{
 			"level":         100,
@@ -99,7 +99,7 @@ func TestHandleBattleKillNoSelfDeadlock(t *testing.T) {
 		Enabled: true,
 		Options: config.DefaultAccountOptions(),
 	}
-	ac := NewAccountConnection(acc, gs, st, NewNotifier(""), NewItemCatalog(), nil, nil)
+	ac := NewAccountConnection(acc, gs, st, NewNotifier(""), NewItemCatalog(), nil, nil, nil, nil)
 	ac.handleWelcome(map[string]any{
 		"estado": map[string]any{
 			"huntSlug": "kanto-1",

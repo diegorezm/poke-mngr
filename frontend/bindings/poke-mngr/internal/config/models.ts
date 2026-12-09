@@ -20,6 +20,7 @@ export interface AccountOptions {
      */
     "directMode": boolean;
     "restock": RestockConfig;
+    "automation": AutomationConfig;
 }
 
 export interface AccountRecord {
@@ -36,6 +37,76 @@ export interface AccountRecord {
     "tokenStatus": string;
     "tokenDetail": string;
     "createdAt": number;
+}
+
+export interface AutomationConfig {
+    /**
+     * Rotinas diárias/semanais grátis
+     */
+    "autoPass": boolean;
+    "autoPrey": boolean;
+    "autoHatchery": boolean;
+    "autoTournaments": boolean;
+    "autoRaid": boolean;
+    "autoBosses": boolean;
+    "bossMinLevel": number;
+    "bossTokenReserve": number;
+    "autoSacrifice": boolean;
+    "sacrificeMaxGrade": number;
+    "sacrificeRedeemPts": number;
+
+    /**
+     * Automações nativas & sobrevivência
+     */
+    "ensureNativeAutos": boolean;
+    "hpThreshold": number;
+    "autoDepotSell": boolean;
+    "autoCollectionGrade": boolean;
+    "collectionMinGrade": number;
+    "autoHealCenter": boolean;
+    "keepBeastBall": boolean;
+
+    /**
+     * Auto-Hunt inteligente, Equipe & Evolução
+     */
+    "autoHunt": boolean;
+    "huntLevelMargin": number;
+    "huntAbovePokemon": number;
+    "huntByType": boolean;
+    "huntByShinyValue": boolean;
+    "huntRetreatDeaths": number;
+    "huntOutlandFrom": number;
+    "huntOutlandTo": number;
+    "economyGoldFloor": number;
+    "autoTeam": boolean;
+    "autoTeamMax": number;
+    "autoEvolve": boolean;
+    "evolveMinLevel": number;
+    "evolveStoneMaxGold": number;
+    "evolveStoneMaxFrac": number;
+
+    /**
+     * Modos extras (Pokédex & Top Catch)
+     */
+    "autoPokedex": boolean;
+    "pokedexMaxMin": number;
+    "pokedexPauseOnBoost": boolean;
+    "autoTopCatch": boolean;
+    "topCatchTarget": number;
+    "topCatchMaxHours": number;
+    "topCatchMinPerHour": number;
+    "topCatchPauseOnBoost": boolean;
+
+    /**
+     * Montador de Time PvP, Treino & Triagem Inteligente de Capturas
+     */
+    "autoPvpTeam": boolean;
+    "trainPvpTeam": boolean;
+    "trainPvpTargetLv": number;
+    "smartCatchTriage": boolean;
+    "triageKeepReserve": number;
+    "triageKeepMarket": boolean;
+    "triageMarketMinGrade": number;
 }
 
 export interface GlobalSettings {
@@ -76,6 +147,26 @@ export interface GlobalSettings {
     "localApiToken": string;
     "desktopNotifyEnabled": boolean;
     "eventHookCommand": string;
+    "ntfyTopic": string;
+    "ntfyServer": string;
+    "keepAwake": boolean;
+    "radarEnabled": boolean;
+    "sniperAntiBaitPct": number;
+    "sniperDailyBudgetOrbs": number;
+
+    /**
+     * "off" | "observe" | "buy"
+     */
+    "shinySniperMode": string;
+    "shinySniperMaxPrice": number;
+    "shinySniperDailyOrbs": number;
+    "shinySniperDailyQty": number;
+    "shinySniperReserve": number;
+    "shinySniperMinMargin": number;
+    "shinySniperMinProfit": number;
+    "shinySniperMinSales": number;
+    "shinySniperDiscount": number;
+    "shinySniperPriceWeight": number;
 }
 
 export interface ProxyConfig {

@@ -13,6 +13,8 @@ import {
   ShieldAlert,
   Clock,
   Globe,
+  Bot,
+  PauseCircle,
 } from "lucide-react";
 import {
   AccountTelemetry,
@@ -27,6 +29,7 @@ import {
 import { api } from "../lib/api";
 import { ItemSprite, PokemonSprite } from "./PokemonSprite";
 import { DsBar } from "./DsPrimitives";
+import { AccountAutomationModal } from "./AccountAutomationModal";
 
 const ACCENT_BARS = [
   "bg-[#dc382c]",
@@ -90,6 +93,7 @@ export function AccountCard({
   onDrop: () => void;
 }) {
   const [view, setView] = useState<"summary" | "session">("summary");
+  const [autoOpen, setAutoOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const meta = STATE_META[acc.state] || STATE_META.DISCONNECTED;
@@ -155,6 +159,16 @@ export function AccountCard({
       onToast(`${nick}: sessão zerada!`);
     } catch (e) {
       onToast(`Erro: ${String(e)}`);
+    }
+  };
+
+  const handleClearManualPause = async () => {
+    const nick = acc.nick;
+    try {
+      await api.clearManualPause(acc.id, "all");
+      onToast(`${nick}: controle devolvido ao bot!`);
+    } catch (e) {
+      onToast(`Erro ao retomar bot: ${String(e)}`);
     }
   };
 
@@ -276,6 +290,13 @@ export function AccountCard({
               )}
             </button>
             <button
+              onClick={() => setAutoOpen(true)}
+              title="Configurar automações da conta (Rotinas, Auto-Hunt, Equipe, Evolução, Dex)"
+              className="ds-btn ds-btn-slate ds-btn-sm !px-2"
+            >
+              <Bot className="w-3.5 h-3.5" />
+            </button>
+            <button
               onClick={handleRestart}
               title="Reconectar conta"
               className="ds-btn ds-btn-slate ds-btn-sm !px-2"
@@ -292,6 +313,67 @@ export function AccountCard({
             <span className="truncate">{acc.block?.detail || acc.lastReason}</span>
           </div>
         )}
+
+        {/* Selective Manual Pause Banner (Bridge) */}
+        {acc.manualPause?.anyActive && (
+          <div className="rounded-lg bg-amber-500/10 border border-amber-500/35 px-3 py-1.5 text-[11px] text-[var(--ink-accent-amber)] font-semibold flex items-center justify-between gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1.5">
+              <PauseCircle className="w-3.5 h-3.5 shrink-0" />
+              Pausa seletiva:
+              {acc.manualPause.huntPaused ? " Hunt" : ""}
+              {acc.manualPause.teamUntilMs ? " Equipe" : ""}
+              {acc.manualPause.centerUntilMs ? " Centro" : ""}
+              {acc.manualPause.autoUntilMs ? " Autos" : ""}
+            </span>
+            <button
+              type="button"
+              onClick={handleClearManualPause}
+              className="ds-btn ds-btn-orange ds-btn-sm !py-0.5 !px-2 text-[10px]"
+            >
+              Devolver ao Bot
+            </button>
+          </div>
+        )}
+
+        {/* Compact Routines & Auto-Hunt Status Pills */}
+        {acc.routines &&
+          (acc.routines.autoHuntMode ||
+            acc.routines.bossAutoActive ||
+            acc.routines.preySpecies ||
+            acc.routines.sacrificePts > 0 ||
+            acc.routines.hatchingMax > 0) && (
+            <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-mono-num">
+              {acc.routines.autoHuntMode && (
+                <span
+                  className="px-1.5 py-0.5 rounded bg-blue-500/12 text-[var(--ink-accent-sky)] border border-blue-500/30 font-bold"
+                  title={acc.routines.autoHuntNote || acc.routines.autoHuntMode}
+                >
+                  AUTO:{acc.routines.autoHuntMode.toUpperCase()}
+                  {acc.routines.autoHuntNote ? ` · ${acc.routines.autoHuntNote}` : ""}
+                </span>
+              )}
+              {acc.routines.bossAutoActive && (
+                <span className="px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400 border border-purple-500/30 font-bold">
+                  BOSS AUTO
+                </span>
+              )}
+              {acc.routines.preySpecies && (
+                <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 text-[var(--ink-accent-green)] border border-emerald-500/30 font-bold">
+                  PREY: {acc.routines.preySpecies}
+                </span>
+              )}
+              {acc.routines.sacrificePts > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-500/12 text-[var(--ink-accent-amber)] border border-amber-500/30 font-bold">
+                  ALTAR {acc.routines.sacrificePts}/1000
+                </span>
+              )}
+              {acc.routines.hatchingMax > 0 && (
+                <span className="px-1.5 py-0.5 rounded bg-[var(--panel-alt)] text-[var(--ink-muted)] border border-[var(--border-mid)] font-bold">
+                  OVOS {acc.routines.hatchingCount}/{acc.routines.hatchingMax}
+                </span>
+              )}
+            </div>
+          )}
 
         {/* HP & EXP Bars */}
         <div className="space-y-1.5">
@@ -662,6 +744,14 @@ export function AccountCard({
           </span>
         </div>
       </div>
+
+      <AccountAutomationModal
+        open={autoOpen}
+        accountId={acc.id}
+        nick={acc.nick}
+        onClose={() => setAutoOpen(false)}
+        onToast={onToast}
+      />
     </article>
   );
 }

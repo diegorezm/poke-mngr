@@ -4,6 +4,7 @@
 export type {
     AccountOptions,
     AccountRecord,
+    AutomationConfig,
     GlobalSettings,
     ProxyConfig,
     RestockConfig,

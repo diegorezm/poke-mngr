@@ -66,7 +66,7 @@ func TestDisconnectAndReconnectAlerts(t *testing.T) {
 	notifier := NewNotifier(gs.DiscordWebhookURL)
 
 	acc := config.AccountRecord{ID: 1, Nick: "Red", Token: "tok", DeviceID: "dev", Enabled: true}
-	ac := NewAccountConnection(acc, gs, st, notifier, NewItemCatalog(), nil, nil)
+	ac := NewAccountConnection(acc, gs, st, notifier, NewItemCatalog(), nil, nil, nil, nil)
 
 	// Not yet online -> disconnect should not alert.
 	ac.scheduleDisconnectAlert("falha inicial")

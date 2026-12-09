@@ -288,6 +288,17 @@ export function SettingsView({
     }
   };
 
+  const handleTestNtfy = async () => {
+    const srv = gs.ntfyServer || "https://ntfy.sh";
+    const topic = gs.ntfyTopic || "";
+    try {
+      await api.testNtfy(srv, topic);
+      onToast("Notificação de teste enviada via ntfy!");
+    } catch (e) {
+      onToast(`Falha no ntfy: ${String(e)}`);
+    }
+  };
+
   const handleReloadExternalTheme = async () => {
     setThemeBusy(true);
     try {
@@ -922,6 +933,33 @@ export function SettingsView({
               </div>
             </div>
 
+            <div>
+              <label className="block text-slate-400 mb-1">
+                Push Mobile — ntfy.sh (tópico secreto)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  value={gs.ntfyServer || "https://ntfy.sh"}
+                  onChange={(e) => setGs({ ...gs, ntfyServer: e.target.value })}
+                  placeholder="https://ntfy.sh"
+                  className="w-40 rounded-lg bg-[#0b0e1b] border border-slate-700 px-2.5 py-2 text-white font-mono"
+                />
+                <input
+                  value={gs.ntfyTopic || ""}
+                  onChange={(e) => setGs({ ...gs, ntfyTopic: e.target.value })}
+                  placeholder="ex.: pkidle-7f3a9c2e (vazio = off)"
+                  className="flex-1 rounded-lg bg-[#0b0e1b] border border-slate-700 px-3 py-2 text-white font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={handleTestNtfy}
+                  className="px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 inline-flex items-center gap-1"
+                >
+                  <Send className="w-3.5 h-3.5" /> Testar
+                </button>
+              </div>
+            </div>
+
             <div className="grid grid-cols-3 gap-2.5">
               <div>
                 <label className="block text-slate-400 mb-1">
@@ -1051,6 +1089,22 @@ export function SettingsView({
                   onChange={(e) => handleToggleStartMinimized(e.target.checked)}
                 />
                 Iniciar minimizado na bandeja
+              </label>
+              <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(gs.keepAwake)}
+                  onChange={(e) => setGs({ ...gs, keepAwake: e.target.checked })}
+                />
+                Manter PC acordado enquanto o PokeMngr rodar (impede suspensão)
+              </label>
+              <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={gs.radarEnabled !== false}
+                  onChange={(e) => setGs({ ...gs, radarEnabled: e.target.checked })}
+                />
+                Radar de preços Shiny (enriquece alertas e Auto-Hunt)
               </label>
               <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
                 <input

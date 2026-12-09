@@ -2,7 +2,9 @@ import { Call, Events } from "@wailsio/runtime";
 import type {
   AccountRecord,
   AccountOptions,
+  AutomationConfig,
   ActivePokemonSheet,
+  CatchTriageReport,
   ChatEvent,
   ChatMessage,
   ExternalTheme,
@@ -23,6 +25,9 @@ import type {
   ProbeResult,
   ProxyConfig,
   PvpAccountView,
+  PvpTeamSuggestion,
+  RadarPriceEstimate,
+  ShinySniperStatus,
   TelemetrySnapshot,
   UpdateApplyResult,
   UpdateState,
@@ -176,6 +181,31 @@ export const api = {
   openLivePointsPage: (site: string, channel: string) =>
     invoke<void>("OpenLivePointsPage", site, channel),
   openLiveLogin: (site: string) => invoke<void>("OpenLiveLogin", site),
+
+  // Automation, Selective Pause, ntfy, Radar & Shiny Sniper
+  updateAccountAutomation: (accountId: number, auto: AutomationConfig) =>
+    invoke<AccountRecord>("UpdateAccountAutomation", accountId, auto),
+  clearManualPause: (accountId: number, scope: string) =>
+    invoke<void>("ClearManualPause", accountId, scope),
+  testNtfy: (server: string, topic: string) =>
+    invoke<void>("TestNtfy", server, topic),
+  getShinySniperStatus: () =>
+    invoke<ShinySniperStatus>("GetShinySniperStatus"),
+  getRadarShinyPrice: (species: string) =>
+    invoke<RadarPriceEstimate>("GetRadarShinyPrice", species),
+  buyMarketBatch: (
+    accountId: number,
+    itemId: number,
+    qty: number,
+    maxPrice: number,
+    maxTotal: number,
+    moeda: string
+  ) =>
+    invoke<void>("BuyMarketBatch", accountId, itemId, qty, maxPrice, maxTotal, moeda),
+  suggestPvpTeam: (accountId: number) =>
+    invoke<PvpTeamSuggestion>("SuggestPvpTeam", accountId),
+  previewCatchTriage: (accountId: number) =>
+    invoke<CatchTriageReport>("PreviewCatchTriage", accountId),
 
   onTelemetry: (cb: (snap: TelemetrySnapshot) => void) => {
     return Events.On("telemetry", (ev) => {

@@ -32,6 +32,169 @@ export interface RestockConfig {
   revive: RestockRule;
 }
 
+export interface AutomationConfig {
+  autoPass: boolean;
+  autoPrey: boolean;
+  autoHatchery: boolean;
+  autoTournaments: boolean;
+  autoRaid: boolean;
+  autoBosses: boolean;
+  bossMinLevel: number;
+  bossTokenReserve: number;
+  autoSacrifice: boolean;
+  sacrificeMaxGrade: number;
+  sacrificeRedeemPts: number;
+
+  ensureNativeAutos: boolean;
+  hpThreshold: number;
+  autoDepotSell: boolean;
+  autoCollectionGrade: boolean;
+  collectionMinGrade: number;
+  autoHealCenter: boolean;
+  keepBeastBall: boolean;
+
+  autoHunt: boolean;
+  huntLevelMargin: number;
+  huntAbovePokemon: number;
+  huntByType: boolean;
+  huntByShinyValue: boolean;
+  huntRetreatDeaths: number;
+  huntOutlandFrom: number;
+  huntOutlandTo: number;
+  economyGoldFloor: number;
+  autoTeam: boolean;
+  autoTeamMax: number;
+  autoEvolve: boolean;
+  evolveMinLevel: number;
+  evolveStoneMaxGold: number;
+  evolveStoneMaxFrac: number;
+
+  autoPokedex: boolean;
+  pokedexMaxMin: number;
+  pokedexPauseOnBoost: boolean;
+  autoTopCatch: boolean;
+  topCatchTarget: number;
+  topCatchMaxHours: number;
+  topCatchMinPerHour: number;
+  topCatchPauseOnBoost: boolean;
+
+  autoPvpTeam: boolean;
+  trainPvpTeam: boolean;
+  trainPvpTargetLv: number;
+  smartCatchTriage: boolean;
+  triageKeepReserve: number;
+  triageKeepMarket: boolean;
+  triageMarketMinGrade: number;
+}
+
+export interface PvpSuggestedMember {
+  id: number;
+  name: string;
+  finalSpecies: string;
+  level: number;
+  house: number;
+  role: string;
+  range: number;
+  types: string[];
+  currentPower: number;
+  projectedPower: number;
+  grade: number;
+  shiny: boolean;
+}
+
+export interface PvpTeamSuggestion {
+  teamIds: number[];
+  houses: Record<string, number>;
+  totalPower: number;
+  projectedPower: number;
+  members: PvpSuggestedMember[];
+  weaknessWarnings: string[];
+  summary: string;
+}
+
+export interface CatchTriageItem {
+  id: number;
+  name: string;
+  finalSpecies: string;
+  level: number;
+  grade: number;
+  projectedGrade: number;
+  projectedPower: number;
+  action: "keep_pvp" | "keep_market" | "sell_npc";
+  reason: string;
+}
+
+export interface CatchTriageReport {
+  totalPokemons: number;
+  protectedCount: number;
+  keepPvp: CatchTriageItem[];
+  keepMarket: CatchTriageItem[];
+  sellNpc: CatchTriageItem[];
+  cutoffPower: number;
+}
+
+export interface ManualPauseSnapshot {
+  huntPaused: boolean;
+  huntSlug?: string;
+  teamUntilMs?: number;
+  centerUntilMs?: number;
+  autoUntilMs?: number;
+  anyActive: boolean;
+}
+
+export interface RoutineStatusSnapshot {
+  preyDay?: string;
+  preySpecies?: string;
+  sacrificePts: number;
+  sacrificeBuffMs?: number;
+  bossAutoActive: boolean;
+  bossAutoKey?: string;
+  raidWeek?: string;
+  raidStatus?: string;
+  hatchingCount: number;
+  hatchingMax: number;
+  autoHuntMode?: string;
+  autoHuntNote?: string;
+}
+
+export interface ShinySniperEvent {
+  atMs: number;
+  action: "shadow_buy" | "shadow_skip" | "scheduled" | "bought" | "missed";
+  listingId: number;
+  species: string;
+  level: number;
+  grade: number;
+  price: number;
+  ref: number;
+  resale: number;
+  expectedProfit: number;
+  accountNick?: string;
+  reason: string;
+}
+
+export interface ShinySniperStatus {
+  mode: string;
+  salesCached: number;
+  todayDay: string;
+  todaySpent: number;
+  todayCount: number;
+  inFlightCount: number;
+  events: ShinySniperEvent[];
+}
+
+export interface RadarPriceEstimate {
+  species: string;
+  median14d: number;
+  sales14d: number;
+  lowestAd: number;
+  openAds: number;
+  suggested: number;
+  netOrbs: number;
+  estimatedUsd?: string;
+  summary?: string;
+  updatedAt?: string;
+}
+
 export interface AccountOptions {
   huntSlug: string;
   autoCatch: boolean;
@@ -47,6 +210,7 @@ export interface AccountOptions {
   pvpAuto: boolean;
   directMode: boolean;
   restock: RestockConfig;
+  automation?: AutomationConfig;
 }
 
 export interface AccountRecord {
@@ -141,6 +305,8 @@ export interface AccountTelemetry {
   session: SessionTelemetry;
   pass: { canClaim: boolean; raw?: Record<string, unknown> };
   pvpAuto: boolean;
+  manualPause?: ManualPauseSnapshot;
+  routines?: RoutineStatusSnapshot;
   serverOffsetMs: number;
   updatedAt: number;
 }
@@ -185,6 +351,22 @@ export interface GlobalSettings {
   localApiToken: string;
   desktopNotifyEnabled: boolean;
   eventHookCommand: string;
+  ntfyTopic: string;
+  ntfyServer: string;
+  keepAwake: boolean;
+  radarEnabled: boolean;
+  sniperAntiBaitPct: number;
+  sniperDailyBudgetOrbs: number;
+  shinySniperMode: string;
+  shinySniperMaxPrice: number;
+  shinySniperDailyOrbs: number;
+  shinySniperDailyQty: number;
+  shinySniperReserve: number;
+  shinySniperMinMargin: number;
+  shinySniperMinProfit: number;
+  shinySniperMinSales: number;
+  shinySniperDiscount: number;
+  shinySniperPriceWeight: number;
 }
 
 export interface ExternalTheme {

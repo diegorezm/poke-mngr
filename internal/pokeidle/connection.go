@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"sync"
 	"time"
 
@@ -43,11 +44,13 @@ type AccountConnection struct {
 	reportHour int
 	reportTZ   string
 
-	store    *store.Store
-	notifier *Notifier
-	catalog  *ItemCatalog
-	bridge   *BridgeHub
-	official *OfficialStreamers
+	store     *store.Store
+	notifier  *Notifier
+	catalog   *ItemCatalog
+	creatures *CreatureCatalog
+	radar     *RadarService
+	bridge    *BridgeHub
+	official  *OfficialStreamers
 
 	state         ConnectionState
 	block         *BlockInfo
@@ -74,11 +77,16 @@ type AccountConnection struct {
 	lastCampo       []byte
 
 	// Game state & automations
+	limiter      *wsRateLimiter
+	manualPause  *ManualPauseTracker
 	hunt         *HuntManager
 	balls        *BallManager
 	shop         *ShopManager
 	market       *MarketClient
 	pvp          *PvpManager
+	routines     *RoutineManager
+	autoHunt     *AutoHuntManager
+	teamEvo      *TeamEvoManager
 	session      *SessionItems
 	shinies      *ShinyTracker
 	sessionStart int64
@@ -106,9 +114,12 @@ func NewAccountConnection(
 	st *store.Store,
 	notifier *Notifier,
 	catalog *ItemCatalog,
+	creatures *CreatureCatalog,
+	radar *RadarService,
 	bridge *BridgeHub,
 	official *OfficialStreamers,
 ) *AccountConnection {
+	acc.Options.Automation.Normalize()
 	ac := &AccountConnection{
 		acc:         acc,
 		wsURL:       gs.WSURL,
@@ -119,10 +130,14 @@ func NewAccountConnection(
 		store:       st,
 		notifier:    notifier,
 		catalog:     catalog,
+		creatures:   creatures,
+		radar:       radar,
 		bridge:      bridge,
 		official:    official,
 		state:       StateDisconnected,
 		exitIP:      "?",
+		limiter:     newWSRateLimiter(),
+		manualPause: NewManualPauseTracker(),
 		hunt:        NewHuntManager(),
 		balls:       NewBallManager(acc.Options.BallPriority),
 		shop:        NewShopManager(),
@@ -140,7 +155,10 @@ func NewAccountConnection(
 	}
 
 	ac.market = NewMarketClient(acc.Name(), ac.sendJSON)
-	ac.pvp = NewPvpManager(acc.Name(), acc.Options.PvpAuto, ac.sendJSON)
+	ac.pvp = NewPvpManager(acc.Name(), acc.Options.PvpAuto, ac.sendQueued)
+	ac.routines = NewRoutineManager(acc.Name(), acc.Nick, ac.sendQueued, creatures, catalog, ac.manualPause)
+	ac.autoHunt = NewAutoHuntManager(acc.Name(), ac.sendQueued, ac.SelectHunt, creatures, radar, ac.manualPause)
+	ac.teamEvo = NewTeamEvoManager(acc.Name(), acc.Nick, ac.sendQueued, creatures, catalog, ac.manualPause)
 
 	return ac
 }
@@ -309,7 +327,31 @@ func (ac *AccountConnection) sendJSON(ctx context.Context, payload any) error {
 	if err != nil {
 		return err
 	}
+	if ac.limiter != nil {
+		ac.limiter.RecordUrgent()
+	}
 	return ac.sendRaw(ctx, b)
+}
+
+// sendQueued paces non-urgent automation frames within the server's 45 msgs/min budget.
+func (ac *AccountConnection) sendQueued(ctx context.Context, payload any) error {
+	b, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	if ac.limiter != nil {
+		if err := ac.limiter.Wait(ctx); err != nil {
+			return err
+		}
+	}
+	return ac.sendRaw(ctx, b)
+}
+
+func (ac *AccountConnection) ClearManualPause(scope string) {
+	if ac.manualPause != nil {
+		ac.manualPause.Clear(scope)
+		ac.emitChange()
+	}
 }
 
 func (ac *AccountConnection) sendRaw(ctx context.Context, data []byte) error {
@@ -327,11 +369,21 @@ func (ac *AccountConnection) sendRaw(ctx context.Context, data []byte) error {
 // ForwardFromBridge sends a frame originating in the embedded pokeidle.io/app WebView
 // upstream to the real PokéIdle server.
 func (ac *AccountConnection) ForwardFromBridge(ctx context.Context, frameType string, raw []byte) error {
-	if frameType == "ball.throw" {
-		var m map[string]any
-		if json.Unmarshal(raw, &m) == nil && m["slot"] != nil {
-			ac.balls.MarkThrown(asInt(m["slot"]))
-		}
+	var parsed map[string]any
+	if frameType == "ball.throw" || frameType == "hunt.select" || frameType == "team.active" ||
+		frameType == "team.move" || frameType == "pokemon.evoluir" || frameType == "pokemon.mega" ||
+		frameType == "centro.ir" || frameType == "auto.set" || frameType == "shop.autoVendaDepot" ||
+		frameType == "shop.autoColecao" {
+		_ = json.Unmarshal(raw, &parsed)
+	}
+	if frameType == "ball.throw" && parsed != nil && parsed["slot"] != nil {
+		ac.balls.MarkThrown(asInt(parsed["slot"]))
+	}
+	if ac.manualPause != nil && ac.manualPause.NoteUserAction(frameType, parsed) {
+		ac.emitChange()
+	}
+	if ac.limiter != nil {
+		ac.limiter.RecordUrgent()
 	}
 	return ac.sendRaw(ctx, raw)
 }
@@ -550,6 +602,9 @@ func (ac *AccountConnection) connectOnce(ctx context.Context) error {
 		ac.balls.Reset()
 		ac.shop.Reset()
 		ac.market.Reset("conta offline")
+		if ac.limiter != nil {
+			ac.limiter.Reset()
+		}
 	}()
 
 	ac.setState(StateAuthenticating, "")
@@ -708,6 +763,15 @@ func (ac *AccountConnection) handleWelcome(msg map[string]any) {
 	if ac.official != nil {
 		ac.official.UpdateFromEstado(ac.hunt.Estado)
 	}
+	if ac.routines != nil {
+		ac.routines.OnWelcome(msg)
+	}
+	if ac.autoHunt != nil {
+		ac.autoHunt.OnWelcome(msg)
+	}
+	if ac.teamEvo != nil {
+		ac.teamEvo.OnWelcome()
+	}
 }
 
 func (ac *AccountConnection) handleFrame(ctx context.Context, msg map[string]any, raw []byte) error {
@@ -727,7 +791,13 @@ func (ac *AccountConnection) handleFrame(ctx context.Context, msg map[string]any
 		if blk := classifyErroFrame(msg); blk != nil {
 			return blk
 		}
-		ac.shop.HandleError(asString(msg["msg"]))
+		errMsg := asString(msg["msg"])
+		if strings.Contains(strings.ToLower(errMsg), "devagar") || strings.Contains(strings.ToLower(errMsg), "rate") || strings.Contains(strings.ToLower(errMsg), "muitas") {
+			if ac.limiter != nil {
+				ac.limiter.NotifyThrottle(6 * time.Second)
+			}
+		}
+		ac.shop.HandleError(errMsg)
 		ac.market.HandleFrame(msg)
 
 	case "estado":
@@ -819,9 +889,16 @@ func (ac *AccountConnection) handleFrame(ctx context.Context, msg map[string]any
 				sessionSnap = &snap
 				nome := asString(ev["nome"])
 				if caught {
+					desc := fmt.Sprintf("Capturou **Shiny %s**!", nome)
+					if ac.radar != nil {
+						if est := ac.radar.SuggestShinyPrice(nome); est.Suggested > 0 {
+							desc += fmt.Sprintf("\n💎 Radar: **~%s Orbs** (líq. %s ≈ US$ %s) — %s",
+								formatIntPT(est.Suggested), formatIntPT(est.NetOrbs), est.EstimatedUSD, est.Summary)
+						}
+					}
 					shinyAlert = &DiscordEmbed{
 						Title:       fmt.Sprintf("🌟 SHINY CAPTURADO — %s", nick),
-						Description: fmt.Sprintf("Capturou **Shiny %s**!", nome),
+						Description: desc,
 						Color:       ColorGreen,
 					}
 				} else if seen {
@@ -833,6 +910,18 @@ func (ac *AccountConnection) handleFrame(ctx context.Context, msg map[string]any
 				}
 			}
 			ac.mu.Unlock()
+
+			if ac.autoHunt != nil {
+				ac.mu.RLock()
+				estSnap := map[string]any{
+					"huntSlug": ac.hunt.Estado["huntSlug"],
+					"level":    ac.hunt.Estado["level"],
+					"bonusXp":  deepCloneMap(asMap(ac.hunt.Estado["bonusXp"])),
+				}
+				huntsSnap := append([]any(nil), ac.hunts...)
+				ac.mu.RUnlock()
+				ac.autoHunt.NoteBattleEvent(ev, estSnap, huntsSnap)
+			}
 
 			if killed {
 				period := CurrentDailyPeriod(time.Now(), reportHour, reportTZ)
@@ -855,8 +944,27 @@ func (ac *AccountConnection) handleFrame(ctx context.Context, msg map[string]any
 		}
 	case "market", "orbs":
 		ac.market.HandleFrame(msg)
+		if t == "market" && asString(msg["aba"]) == "cotarLote" && ac.teamEvo != nil {
+			ac.mu.RLock()
+			estSnap := map[string]any{"gold": ac.hunt.Estado["gold"]}
+			autoCfg := ac.acc.Options.Automation
+			ac.mu.RUnlock()
+			ac.teamEvo.HandleMarketQuote(ctx, msg, estSnap, autoCfg)
+		}
 		if ac.onMarketFrame != nil {
 			ac.onMarketFrame(ac.acc.ID, msg)
+		}
+	case "prey", "raid", "campeonato", "showdown":
+		if ac.routines != nil {
+			ac.mu.RLock()
+			estSnap := deepCloneMap(ac.hunt.Estado)
+			opts := ac.acc.Options
+			ac.mu.RUnlock()
+			ac.routines.HandleFrame(ctx, msg, estSnap, opts)
+		}
+	case "topcatch":
+		if ac.autoHunt != nil {
+			ac.autoHunt.HandleTopCatchFrame(msg)
 		}
 	case "pvp", "pvpTabela", "pvpMensal":
 		ac.pvp.HandleFrame(ctx, msg)
@@ -916,9 +1024,11 @@ func (ac *AccountConnection) automationLoop(ctx context.Context) {
 	ballTicker := time.NewTicker(200 * time.Millisecond)
 	restockTicker := time.NewTicker(config.RestockCheckEvery)
 	huntQueueTicker := time.NewTicker(1 * time.Second)
+	routineTicker := time.NewTicker(5 * time.Second)
 	defer ballTicker.Stop()
 	defer restockTicker.Stop()
 	defer huntQueueTicker.Stop()
+	defer routineTicker.Stop()
 
 	for {
 		select {
@@ -985,6 +1095,29 @@ func (ac *AccountConnection) automationLoop(ctx context.Context) {
 				if slug != "" {
 					_ = ac.sendJSON(ctx, map[string]any{"t": "hunt.select", "slug": slug})
 				}
+			}
+
+		case <-routineTicker.C:
+			ac.mu.RLock()
+			opts := ac.acc.Options
+			estSnap := deepCloneMap(ac.hunt.Estado)
+			activeSnap := deepCloneMap(ac.hunt.ActivePokemon())
+			huntsSnap := append([]any(nil), ac.hunts...)
+			outTiersSnap := append([]any(nil), ac.outlandTiers...)
+			ac.mu.RUnlock()
+
+			if ac.routines != nil {
+				ac.routines.Tick(ctx, opts, estSnap, huntsSnap, activeSnap)
+			}
+			var typeTab map[string]map[string]float64
+			if ac.autoHunt != nil {
+				typeTab = ac.autoHunt.TypeTableSnapshot()
+			}
+			if ac.teamEvo != nil {
+				ac.teamEvo.Tick(ctx, opts, estSnap, typeTab)
+			}
+			if ac.autoHunt != nil {
+				ac.autoHunt.Tick(ctx, opts, estSnap, huntsSnap, outTiersSnap, activeSnap)
 			}
 		}
 	}
@@ -1224,6 +1357,18 @@ func (ac *AccountConnection) Snapshot() AccountTelemetry {
 	bridgeAttached := ac.bridge != nil && ac.bridge.HasAttached(ac.acc.ID)
 	ballsCaught, ballsFailed := ac.balls.Stats()
 
+	var manualSnap ManualPauseSnapshot
+	if ac.manualPause != nil {
+		manualSnap = ac.manualPause.Snapshot()
+	}
+	var routineSnap RoutineStatusSnapshot
+	if ac.routines != nil {
+		routineSnap = ac.routines.Snapshot(est)
+	}
+	if ac.autoHunt != nil {
+		routineSnap.AutoHuntMode, routineSnap.AutoHuntNote = ac.autoHunt.Status()
+	}
+
 	return AccountTelemetry{
 		ID:             ac.acc.ID,
 		UUID:           ac.acc.UUID,
@@ -1265,6 +1410,8 @@ func (ac *AccountConnection) Snapshot() AccountTelemetry {
 			Raw:      deepCloneMap(passe),
 		},
 		PvpAuto:        ac.acc.Options.PvpAuto,
+		ManualPause:    manualSnap,
+		Routines:       routineSnap,
 		ServerOffsetMs: ac.serverOffset,
 		UpdatedAt:      time.Now().UnixMilli(),
 	}

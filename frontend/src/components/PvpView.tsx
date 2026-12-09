@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Swords, Trophy, Play, Square, Save, Crown } from "lucide-react";
-import { PokemonDetail, PvpAccountView, fmtCompact } from "../lib/types";
+import { Swords, Trophy, Play, Square, Save, Crown, Sparkles } from "lucide-react";
+import { PokemonDetail, PvpAccountView, PvpTeamSuggestion, fmtCompact } from "../lib/types";
 import { api } from "../lib/api";
 import { PokemonSprite } from "./PokemonSprite";
 
@@ -36,6 +36,8 @@ export function PvpView({
   const [draftTeam, setDraftTeam] = useState<number[]>([]);
   const [draftHouses, setDraftHouses] = useState<Record<string, number>>({});
   const [placingPk, setPlacingPk] = useState<number | null>(null);
+  const [suggestion, setSuggestion] = useState<PvpTeamSuggestion | null>(null);
+  const [suggestBusy, setSuggestBusy] = useState(false);
 
   // Ladder & Monthly
   const [ladderPage, setLadderPage] = useState(1);
@@ -136,13 +138,31 @@ export function PvpView({
 
   const handleSaveTeam = async () => {
     if (!current) return;
+    const accId = current.accountId;
+    const nick = current.nick;
     try {
-      await api.savePvpTeam(current.accountId, draftTeam, draftHouses);
-      onToast(`${current.nick}: equipe PvP salva no jogo!`);
+      await api.savePvpTeam(accId, draftTeam, draftHouses);
+      onToast(`${nick}: equipe PvP salva no jogo!`);
       load();
     } catch (e) {
       onToast(`Erro ao salvar equipe: ${String(e)}`);
     }
+  };
+
+  const handleSuggestTeam = async () => {
+    if (!current) return;
+    const accId = current.accountId;
+    setSuggestBusy(true);
+    try {
+      const res = await api.suggestPvpTeam(accId);
+      setSuggestion(res);
+      setDraftTeam(res.teamIds);
+      setDraftHouses(res.houses);
+      onToast(`Time tático montado: ${res.summary}`);
+    } catch (e) {
+      onToast(`Erro ao sugerir time: ${String(e)}`);
+    }
+    setSuggestBusy(false);
   };
 
   const rosterById = new Map(roster.map((p) => [p.id, p]));
@@ -287,17 +307,41 @@ export function PvpView({
       {sub === "team" && current && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
           <div className="rounded-2xl bg-[#111525] border border-slate-800 p-4 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="font-semibold text-white">
                 Tabuleiro da Arena (30 casas) — {current.nick}
               </div>
-              <button
-                onClick={handleSaveTeam}
-                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold inline-flex items-center gap-1"
-              >
-                <Save className="w-3.5 h-3.5" /> Salvar Time ({draftTeam.length}/5)
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={suggestBusy}
+                  onClick={handleSuggestTeam}
+                  title="Escolhe os 5 melhores considerando poder PvP, sinergia de fraquezas e posiciona tanques na frente e longo alcance atrás"
+                  className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 font-semibold inline-flex items-center gap-1 disabled:opacity-50"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {suggestBusy ? "Calculando..." : "Montar Melhor Time"}
+                </button>
+                <button
+                  onClick={handleSaveTeam}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold inline-flex items-center gap-1"
+                >
+                  <Save className="w-3.5 h-3.5" /> Salvar Time ({draftTeam.length}/5)
+                </button>
+              </div>
             </div>
+            {suggestion && (
+              <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-100 space-y-1">
+                <div className="font-semibold">{suggestion.summary}</div>
+                <div className="flex flex-wrap gap-2 text-amber-200/80">
+                  {suggestion.members.map((m) => (
+                    <span key={m.id} className="font-mono">
+                      {m.name} (C{m.house} · {m.role} · Pwr {m.currentPower})
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
             <p className="text-slate-400">
               Clique num Pokémon do seu time abaixo e depois clique numa casa do tabuleiro para posicioná-lo.
             </p>

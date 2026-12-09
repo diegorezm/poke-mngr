@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"poke-mngr/internal/config"
+	"poke-mngr/internal/keepawake"
 	"poke-mngr/internal/store"
 	"poke-mngr/internal/sysmem"
 )
@@ -25,6 +26,8 @@ type AccountManager struct {
 	notifier  *Notifier
 	catalog   *ItemCatalog
 	creatures *CreatureCatalog
+	radar     *RadarService
+	keepAwake *keepawake.Manager
 	sprites   *SpriteProxy
 	bridge   *BridgeHub
 	official *OfficialStreamers
@@ -48,8 +51,11 @@ func NewAccountManager(st *store.Store) *AccountManager {
 	gs := st.LoadGlobalSettings()
 	notifier := NewNotifier(gs.DiscordWebhookURL)
 	notifier.Configure(gs.DiscordWebhookURL, gs.DesktopNotifyEnabled, gs.EventHookCommand)
+	notifier.ConfigureNtfy(gs.NtfyServer, gs.NtfyTopic)
 	catalog := NewItemCatalog()
 	creatures := NewCreatureCatalog()
+	radar := NewRadarService(gs.RadarEnabled)
+	ka := keepawake.New()
 	sprites := NewSpriteProxy()
 	official := NewOfficialStreamers()
 
@@ -59,6 +65,8 @@ func NewAccountManager(st *store.Store) *AccountManager {
 		notifier:  notifier,
 		catalog:   catalog,
 		creatures: creatures,
+		radar:     radar,
+		keepAwake: ka,
 		sprites:   sprites,
 		official:  official,
 		chat:      NewChatHub(),
@@ -86,7 +94,9 @@ func (m *AccountManager) Start(parent context.Context) error {
 	go m.memoryLoop(ctx)
 	go m.catalog.EnsureLoaded(ctx)
 	go m.creatures.EnsureLoaded(ctx)
+	go m.radar.RunLoop(ctx)
 	go m.market.RunRuleLoop(ctx)
+	m.keepAwake.SetEnabled(m.Settings().KeepAwake)
 	m.huntExt.UpdateLater(ctx, m.Settings().DeckHuntExt)
 
 	accounts, err := m.store.ListAccounts()
@@ -117,6 +127,9 @@ func (m *AccountManager) Stop() {
 
 	for _, c := range conns {
 		c.Stop()
+	}
+	if m.keepAwake != nil {
+		m.keepAwake.Stop()
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -159,6 +172,10 @@ func (m *AccountManager) HuntExt() *HuntExtension {
 	return m.huntExt
 }
 
+func (m *AccountManager) Radar() *RadarService {
+	return m.radar
+}
+
 func (m *AccountManager) ListPvpViews() []PvpAccountView {
 	m.mu.RLock()
 	conns := make([]*AccountConnection, 0, len(m.conns))
@@ -192,6 +209,79 @@ func (m *AccountManager) SetPvpAuto(accountID int, enabled bool) error {
 	return nil
 }
 
+func (m *AccountManager) UpdateAccountAutomation(accountID int, auto config.AutomationConfig) (config.AccountRecord, error) {
+	acc, err := m.store.GetAccount(accountID)
+	if err != nil {
+		return config.AccountRecord{}, err
+	}
+	auto.Normalize()
+	acc.Options.Automation = auto
+	if err := m.store.UpdateAccount(*acc); err != nil {
+		return config.AccountRecord{}, err
+	}
+	if c := m.GetConnection(accountID); c != nil {
+		c.UpdateOptions(acc.Options)
+	}
+	m.notifyTelemetryDirty()
+	return acc.Redacted(), nil
+}
+
+func (m *AccountManager) ClearManualPause(accountID int, scope string) error {
+	c := m.GetConnection(accountID)
+	if c == nil {
+		return fmt.Errorf("conta não encontrada")
+	}
+	c.ClearManualPause(scope)
+	return nil
+}
+
+func (m *AccountManager) SuggestPvpTeam(accountID int) (PvpTeamSuggestion, error) {
+	c := m.GetConnection(accountID)
+	if c == nil {
+		return PvpTeamSuggestion{}, fmt.Errorf("conta não encontrada")
+	}
+	c.mu.RLock()
+	est := deepCloneMap(c.hunt.Estado)
+	c.mu.RUnlock()
+
+	var typeTab map[string]map[string]float64
+	if c.autoHunt != nil {
+		typeTab = c.autoHunt.TypeTableSnapshot()
+	}
+	return BuildOptimalPvpTeam(asSlice(est["pokemons"]), m.creatures.All(), typeTab, "ready", pvpTeamMax), nil
+}
+
+func (m *AccountManager) PreviewCatchTriage(accountID int) (CatchTriageReport, error) {
+	c := m.GetConnection(accountID)
+	if c == nil {
+		return CatchTriageReport{}, fmt.Errorf("conta não encontrada")
+	}
+	c.mu.RLock()
+	est := deepCloneMap(c.hunt.Estado)
+	opts := c.acc.Options
+	nick := c.acc.Nick
+	c.mu.RUnlock()
+
+	var typeTab map[string]map[string]float64
+	if c.autoHunt != nil {
+		typeTab = c.autoHunt.TypeTableSnapshot()
+	}
+	locked := map[int]bool{}
+	for _, id := range asIntSlice(asMap(est["automation"])["pokemonTravado"]) {
+		locked[id] = true
+	}
+	return EvaluateCatchTriage(
+		asSlice(est["pokemons"]),
+		asInt(est["activeId"]),
+		nick,
+		locked,
+		asIntSlice(est["pvpTime"]),
+		m.creatures.All(),
+		typeTab,
+		opts.Automation,
+	), nil
+}
+
 func (m *AccountManager) Notifier() *Notifier {
 	return m.notifier
 }
@@ -215,6 +305,13 @@ func (m *AccountManager) UpdateSettings(gs config.GlobalSettings) error {
 	m.mu.Lock()
 	m.settings = gs
 	m.notifier.Configure(gs.DiscordWebhookURL, gs.DesktopNotifyEnabled, gs.EventHookCommand)
+	m.notifier.ConfigureNtfy(gs.NtfyServer, gs.NtfyTopic)
+	if m.radar != nil {
+		m.radar.SetEnabled(gs.RadarEnabled)
+	}
+	if m.keepAwake != nil {
+		m.keepAwake.SetEnabled(gs.KeepAwake)
+	}
 	for _, c := range m.conns {
 		c.UpdateSettings(gs)
 	}
@@ -397,7 +494,7 @@ func (m *AccountManager) restartAccount(id int, acc config.AccountRecord) {
 }
 
 func (m *AccountManager) spawnLocked(acc config.AccountRecord) {
-	conn := NewAccountConnection(acc, m.settings, m.store, m.notifier, m.catalog, m.bridge, m.official)
+	conn := NewAccountConnection(acc, m.settings, m.store, m.notifier, m.catalog, m.creatures, m.radar, m.bridge, m.official)
 	conn.onStateChange = m.notifyTelemetryDirty
 	conn.onOnline = func(ctx context.Context, c *AccountConnection) {
 		m.chat.OnAccountOnline(ctx, c)

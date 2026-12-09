@@ -40,6 +40,10 @@ export function BindApp(app: application$0.App | null): $CancellablePromise<void
     return $Call.ByID(605118053, app);
 }
 
+export function BuyMarketBatch(accountID: number, itemID: number, qty: number, maxPrice: number, maxTotal: number, moeda: string): $CancellablePromise<void> {
+    return $Call.ByID(1877934689, accountID, itemID, qty, maxPrice, maxTotal, moeda);
+}
+
 export function BuyMarketListing(accountID: number, listingID: number, qty: number, price: number, moeda: string): $CancellablePromise<pokeidle$0.MarketBuyResult> {
     return $Call.ByID(3567604289, accountID, listingID, qty, price, moeda);
 }
@@ -62,6 +66,10 @@ export function ClaimAllPasses(): $CancellablePromise<number> {
 
 export function ClaimPass(accountID: number): $CancellablePromise<void> {
     return $Call.ByID(3060401810, accountID);
+}
+
+export function ClearManualPause(accountID: number, scope: string): $CancellablePromise<void> {
+    return $Call.ByID(3689450894, accountID, scope);
 }
 
 export function CloseAllGameWindows(): $CancellablePromise<void> {
@@ -188,8 +196,16 @@ export function GetPvpOverview(): $CancellablePromise<pokeidle$0.PvpAccountView[
     return $Call.ByID(127407156);
 }
 
+export function GetRadarShinyPrice(species: string): $CancellablePromise<pokeidle$0.RadarPriceEstimate> {
+    return $Call.ByID(112809401, species);
+}
+
 export function GetSettings(): $CancellablePromise<config$0.GlobalSettings> {
     return $Call.ByID(2772765418);
+}
+
+export function GetShinySniperStatus(): $CancellablePromise<pokeidle$0.ShinySniperStatus> {
+    return $Call.ByID(1984576063);
 }
 
 export function GetSnapshot(): $CancellablePromise<pokeidle$0.TelemetrySnapshot> {
@@ -246,6 +262,10 @@ export function ParseImportText(raw: string): $CancellablePromise<$models.Import
 
 export function PreviewAutoSell(ruleID: number): $CancellablePromise<pokeidle$0.AutoSellPreviewItem[] | null> {
     return $Call.ByID(1069168600, ruleID);
+}
+
+export function PreviewCatchTriage(accountID: number): $CancellablePromise<pokeidle$0.CatchTriageReport> {
+    return $Call.ByID(2760179754, accountID);
 }
 
 export function PvpQueueAction(accountID: number, enter: boolean): $CancellablePromise<void> {
@@ -336,6 +356,10 @@ export function StopLivePlayer(accountID: number, site: string, slot: number): $
     return $Call.ByID(4051430734, accountID, site, slot);
 }
 
+export function SuggestPvpTeam(accountID: number): $CancellablePromise<pokeidle$0.PvpTeamSuggestion> {
+    return $Call.ByID(1647978000, accountID);
+}
+
 export function TestAccount(id: number): $CancellablePromise<pokeidle$0.ProbeResult> {
     return $Call.ByID(377076604, id);
 }
@@ -346,6 +370,10 @@ export function TestDesktopNotification(): $CancellablePromise<void> {
 
 export function TestDiscordWebhook(webhookURL: string): $CancellablePromise<void> {
     return $Call.ByID(2947599288, webhookURL);
+}
+
+export function TestNtfy(server: string, topic: string): $CancellablePromise<void> {
+    return $Call.ByID(2244293190, server, topic);
 }
 
 export function TestProxy(proxyCfg: config$0.ProxyConfig): $CancellablePromise<string> {
@@ -366,6 +394,10 @@ export function ToggleMarketSellRule(id: number): $CancellablePromise<boolean> {
 
 export function UpdateAccount(acc: config$0.AccountRecord): $CancellablePromise<config$0.AccountRecord> {
     return $Call.ByID(85096603, acc);
+}
+
+export function UpdateAccountAutomation(accountID: number, auto: config$0.AutomationConfig): $CancellablePromise<config$0.AccountRecord> {
+    return $Call.ByID(1512956220, accountID, auto);
 }
 
 export function UpdateHuntExt(): $CancellablePromise<pokeidle$0.HuntExtStatus> {

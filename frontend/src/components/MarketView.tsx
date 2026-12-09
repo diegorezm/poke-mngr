@@ -36,6 +36,7 @@ import { api } from "../lib/api";
 import { ItemSprite, PokemonSprite } from "./PokemonSprite";
 import { DsConfirmDialog, DsDialog, DsTypeBadge } from "./DsPrimitives";
 import { MarketAutoSellTab } from "./MarketAutoSellTab";
+import { ShinySniperTab } from "./ShinySniperTab";
 import { GRADE_PILL_BG, PokemonSheetModal } from "./PokemonSheetModal";
 import {
   InflationChart,
@@ -45,7 +46,15 @@ import {
   Sparkline,
 } from "./MarketCharts";
 
-type MarketSubTab = "prices" | "vitrine" | "tape" | "stats" | "rules" | "autosell" | "mine";
+type MarketSubTab =
+  | "prices"
+  | "vitrine"
+  | "tape"
+  | "stats"
+  | "rules"
+  | "shinysniper"
+  | "autosell"
+  | "mine";
 
 function formatEditableAt(raw: unknown): string {
   const ms = Number(raw || 0);
@@ -665,6 +674,7 @@ export function MarketView({
               ["tape", "Histórico"],
               ["stats", "Estatísticas"],
               ["rules", `Alertas & Sniper (${rules.length})`],
+              ["shinysniper", "Sniper Shinies & Radar"],
               ["autosell", `Auto-Venda (${sellRules.length})`],
               ["mine", "Carteira & Anúncios"],
             ] as [MarketSubTab, string][]
@@ -1757,6 +1767,14 @@ export function MarketView({
             </div>
           </div>
         </div>
+      )}
+
+      {sub === "shinysniper" && (
+        <ShinySniperTab
+          settings={settings}
+          onSettingsChange={onSettingsChange}
+          onToast={onToast}
+        />
       )}
 
       {/* Item Listings Modal (Headless UI DsDialog) */}

@@ -220,6 +220,7 @@ func (s *Store) ListAccounts() ([]config.AccountRecord, error) {
 		if optsJSON != "" && optsJSON != "{}" {
 			_ = json.Unmarshal([]byte(optsJSON), &a.Options)
 		}
+		a.Options.Automation.Normalize()
 		if len(a.Options.BallPriority) == 0 {
 			a.Options.BallPriority = append([]int(nil), config.DefaultBallPriority...)
 		}
@@ -263,6 +264,7 @@ func (s *Store) GetAccount(id int) (*config.AccountRecord, error) {
 	if optsJSON != "" && optsJSON != "{}" {
 		_ = json.Unmarshal([]byte(optsJSON), &a.Options)
 	}
+	a.Options.Automation.Normalize()
 	if len(a.Options.BallPriority) == 0 {
 		a.Options.BallPriority = append([]int(nil), config.DefaultBallPriority...)
 	}

@@ -473,6 +473,15 @@ func (mc *MarketClient) QueryWallet(ctx context.Context) (map[string]any, error)
 
 // Buy sends urgent market.comprar (bypassing the 500ms query throttle).
 func (mc *MarketClient) Buy(ctx context.Context, listingID, qty int, price int64, moeda string) (MarketBuyResult, error) {
+	return mc.buyInternal(ctx, listingID, qty, price, moeda, false)
+}
+
+// BuyWithLottery sends urgent market.comprar with sorteioUi=1 for shiny release lotteries.
+func (mc *MarketClient) BuyWithLottery(ctx context.Context, listingID, qty int, price int64, moeda string) (MarketBuyResult, error) {
+	return mc.buyInternal(ctx, listingID, qty, price, moeda, true)
+}
+
+func (mc *MarketClient) buyInternal(ctx context.Context, listingID, qty int, price int64, moeda string, lottery bool) (MarketBuyResult, error) {
 	if moeda != "orb" {
 		moeda = "gold"
 	}
@@ -490,13 +499,17 @@ func (mc *MarketClient) Buy(ctx context.Context, listingID, qty int, price int64
 	mc.buys = append(mc.buys, pb)
 	mc.mu.Unlock()
 
-	err := mc.sendFn(ctx, map[string]any{
+	req := map[string]any{
 		"t":     "market.comprar",
 		"id":    listingID,
 		"qtd":   qty,
 		"preco": price,
 		"moeda": moeda,
-	})
+	}
+	if lottery {
+		req["sorteioUi"] = 1
+	}
+	err := mc.sendFn(ctx, req)
 	if err != nil {
 		mc.removeBuy(pb)
 		return MarketBuyResult{Status: "recusado", Detail: err.Error()}, err
@@ -511,6 +524,28 @@ func (mc *MarketClient) Buy(ctx context.Context, listingID, qty int, price int64
 		mc.removeBuy(pb)
 		return MarketBuyResult{Status: "timeout", Detail: "Sem confirmação do mercado em 20s"}, nil
 	}
+}
+
+// BuyBatch sends market.comprarLote to sweep item listings up to maxPrice and maxTotal.
+func (mc *MarketClient) BuyBatch(ctx context.Context, itemID, qty int, maxPrice, maxTotal int64, moeda string) error {
+	if moeda != "orb" {
+		moeda = "gold"
+	}
+	if itemID <= 0 || qty <= 0 || maxPrice <= 0 {
+		return errors.New("parâmetros de lote inválidos")
+	}
+	if maxTotal <= 0 {
+		maxTotal = int64(qty) * maxPrice
+	}
+	return mc.sendFn(ctx, map[string]any{
+		"t":        "market.comprarLote",
+		"tipo":     "item",
+		"itemId":   itemID,
+		"moeda":    moeda,
+		"qtd":      qty,
+		"precoMax": maxPrice,
+		"totalMax": maxTotal,
+	})
 }
 
 func (mc *MarketClient) removeBuy(pb *pendingBuy) {
@@ -746,6 +781,9 @@ type MarketService struct {
 	lastSellTick     time.Time
 	lastAutoSellTick time.Time
 	pokeMedianCache  map[string]shinyPriceCacheEntry
+	shinySniper      *ShinySniper
+	globalOrbDay     string
+	globalOrbSpent   int64
 }
 
 type guideCacheEntry struct {
@@ -764,7 +802,15 @@ func NewMarketService(mgr *AccountManager, st *store.Store) *MarketService {
 		shinyCache:      map[string]shinyPriceCacheEntry{},
 		sellAlerted:     map[string]sellAlertEntry{},
 		pokeMedianCache: map[string]shinyPriceCacheEntry{},
+		shinySniper:     NewShinySniper(mgr),
 	}
+}
+
+func (ms *MarketService) ShinySniperStatus() ShinySniperStatus {
+	if ms.shinySniper == nil {
+		return ShinySniperStatus{Mode: "off"}
+	}
+	return ms.shinySniper.Status()
 }
 
 // EffectiveThreshold returns the maximum acceptable unit price given rule maxPrice and/or % below 7d avg.
@@ -1406,6 +1452,9 @@ func (ms *MarketService) RunRuleLoop(ctx context.Context) {
 			ms.tickSellAlerts(ctx)
 			ms.tickRules(ctx)
 			ms.tickAutoSell(ctx)
+			if ms.shinySniper != nil {
+				ms.shinySniper.Tick(ctx)
+			}
 		}
 	}
 }
@@ -1592,6 +1641,7 @@ func (ms *MarketService) tickRules(ctx context.Context) {
 	}
 	ms.mgr.mu.RUnlock()
 
+	gs := ms.mgr.Settings()
 	today := time.Now().Format("2006-01-02")
 
 	for _, rule := range active {
@@ -1601,7 +1651,7 @@ func (ms *MarketService) tickRules(ctx context.Context) {
 		}
 
 		var avg float64
-		if rule.Spec.Target == "item" && rule.Spec.MaxPctBelow > 0 {
+		if rule.Spec.Target == "item" && (rule.Spec.MaxPctBelow > 0 || gs.SniperAntiBaitPct > 0) {
 			_, _ = ms.refreshMedias(ctx, conn, 5*time.Minute)
 			avg, _ = ms.avgInfo(rule.Spec.ItemID, moeda)
 		}
@@ -1689,6 +1739,13 @@ func (ms *MarketService) tickRules(ctx context.Context) {
 			if price <= 0 || price > thr {
 				continue
 			}
+			// Anti-bait protection: ignore listings suspiciously far below 7d average (e.g. <10%)
+			if rule.Spec.Target == "item" && avg > 0 && gs.SniperAntiBaitPct > 0 {
+				baitFloor := avg * (float64(gs.SniperAntiBaitPct) / 100.0)
+				if float64(price) < baitFloor {
+					continue
+				}
+			}
 
 			adName := asString(ad["nome"])
 			if adName == "" {
@@ -1762,6 +1819,25 @@ func (ms *MarketService) tickRules(ctx context.Context) {
 					if buyQty > maxQ {
 						buyQty = maxQ
 					}
+				}
+				// Global daily Orb sniper budget cap across all rules
+				if moeda == "orb" && gs.SniperDailyBudgetOrbs > 0 {
+					ms.cacheMu.Lock()
+					if ms.globalOrbDay != today {
+						ms.globalOrbDay = today
+						ms.globalOrbSpent = 0
+					}
+					remGlobal := gs.SniperDailyBudgetOrbs - ms.globalOrbSpent
+					if remGlobal < price {
+						ms.cacheMu.Unlock()
+						continue
+					}
+					maxQG := int(remGlobal / price)
+					if buyQty > maxQG {
+						buyQty = maxQG
+					}
+					ms.globalOrbSpent += int64(buyQty) * price
+					ms.cacheMu.Unlock()
 				}
 				if buyQty <= 0 {
 					continue

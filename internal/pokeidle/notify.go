@@ -54,6 +54,8 @@ type Notifier struct {
 	webhook       string
 	desktopNotify bool
 	hookCommand   string
+	ntfyTopic     string
+	ntfyServer    string
 	queue         chan DiscordEmbed
 	eventQueue    chan AlertEvent
 	client        *http.Client
@@ -81,6 +83,17 @@ func (n *Notifier) Configure(webhook string, desktopNotify bool, hookCommand str
 	n.mu.Unlock()
 }
 
+func (n *Notifier) ConfigureNtfy(server, topic string) {
+	srv := strings.TrimRight(strings.TrimSpace(server), "/")
+	if srv == "" {
+		srv = "https://ntfy.sh"
+	}
+	n.mu.Lock()
+	n.ntfyServer = srv
+	n.ntfyTopic = strings.TrimLeft(strings.TrimSpace(topic), "/")
+	n.mu.Unlock()
+}
+
 func (n *Notifier) SetWebhook(url string) {
 	n.mu.Lock()
 	n.webhook = strings.TrimSpace(url)
@@ -93,10 +106,10 @@ func (n *Notifier) Webhook() string {
 	return n.webhook
 }
 
-func (n *Notifier) eventTargets() (desktop bool, hookCmd string) {
+func (n *Notifier) eventTargets() (desktop bool, hookCmd string, ntfyServer string, ntfyTopic string) {
 	n.mu.RLock()
 	defer n.mu.RUnlock()
-	return n.desktopNotify, n.hookCommand
+	return n.desktopNotify, n.hookCommand, n.ntfyServer, n.ntfyTopic
 }
 
 // Subscribe registers a non-blocking listener for AlertEvents (used by SSE /api/events).
@@ -130,8 +143,8 @@ func (n *Notifier) dispatchEvent(ev AlertEvent) {
 	}
 	n.subsMu.RUnlock()
 
-	desktop, hookCmd := n.eventTargets()
-	if !desktop && hookCmd == "" {
+	desktop, hookCmd, _, ntfyTopic := n.eventTargets()
+	if !desktop && hookCmd == "" && ntfyTopic == "" {
 		return
 	}
 	select {
@@ -198,6 +211,69 @@ func (n *Notifier) TestDesktopNotification(ctx context.Context) error {
 	})
 }
 
+func (n *Notifier) TestNtfy(ctx context.Context, server, topic string) error {
+	srv := strings.TrimRight(strings.TrimSpace(server), "/")
+	if srv == "" {
+		srv = "https://ntfy.sh"
+	}
+	top := strings.TrimLeft(strings.TrimSpace(topic), "/")
+	if top == "" {
+		return fmt.Errorf("informe um tópico ntfy")
+	}
+	return n.sendNtfy(ctx, srv, top, AlertEvent{
+		Type:      "system.test",
+		Severity:  "info",
+		Title:     "PokeMngr — ntfy conectado",
+		Message:   "Push no celular configurado com sucesso.",
+		Timestamp: time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
+func (n *Notifier) sendNtfy(ctx context.Context, server, topic string, ev AlertEvent) error {
+	if topic == "" {
+		return nil
+	}
+	if server == "" {
+		server = "https://ntfy.sh"
+	}
+	title := strings.TrimSpace(ev.Title)
+	if title == "" {
+		title = "PokeMngr"
+	}
+	body := strings.TrimSpace(ev.Message)
+	if body == "" {
+		body = ev.Type
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, server+"/"+topic, strings.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Title", title)
+	switch ev.Severity {
+	case "critical":
+		req.Header.Set("Priority", "urgent")
+		req.Header.Set("Tags", "rotating_light")
+	case "warning":
+		req.Header.Set("Priority", "high")
+		req.Header.Set("Tags", "sparkles")
+	case "success":
+		req.Header.Set("Priority", "high")
+		req.Header.Set("Tags", "star")
+	default:
+		req.Header.Set("Priority", "default")
+		req.Header.Set("Tags", "bell")
+	}
+	resp, err := n.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		return fmt.Errorf("ntfy retornou HTTP %d", resp.StatusCode)
+	}
+	return nil
+}
+
 func (n *Notifier) Run(ctx context.Context) {
 	go n.runEventLoop(ctx)
 
@@ -226,7 +302,7 @@ func (n *Notifier) runEventLoop(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case ev := <-n.eventQueue:
-			desktop, hookCmd := n.eventTargets()
+			desktop, hookCmd, ntfySrv, ntfyTopic := n.eventTargets()
 			if desktop {
 				if err := sendDesktopNotification(ctx, ev); err != nil {
 					log.Printf("[notify] falha na notificação desktop: %v", err)
@@ -235,6 +311,11 @@ func (n *Notifier) runEventLoop(ctx context.Context) {
 			if hookCmd != "" {
 				if err := runEventHook(ctx, hookCmd, ev); err != nil {
 					log.Printf("[notify] falha no hook de evento (%s): %v", ev.Type, err)
+				}
+			}
+			if ntfyTopic != "" {
+				if err := n.sendNtfy(ctx, ntfySrv, ntfyTopic, ev); err != nil {
+					log.Printf("[notify] falha no ntfy: %v", err)
 				}
 			}
 		}

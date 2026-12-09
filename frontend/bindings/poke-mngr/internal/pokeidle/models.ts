@@ -37,6 +37,8 @@ export interface AccountTelemetry {
     "session": SessionTelemetry;
     "pass": PassSnapshot;
     "pvpAuto": boolean;
+    "manualPause": ManualPauseSnapshot;
+    "routines": RoutineStatusSnapshot;
     "serverOffsetMs": number;
     "updatedAt": number;
 }
@@ -85,6 +87,37 @@ export interface AutoSellPreviewItem {
 export interface BlockInfo {
     "kind": string;
     "detail": string;
+}
+
+/**
+ * CatchTriageItem explains the triage verdict for one Pokémon.
+ */
+export interface CatchTriageItem {
+    "id": number;
+    "name": string;
+    "finalSpecies": string;
+    "level": number;
+    "grade": number;
+    "projectedGrade": number;
+    "projectedPower": number;
+
+    /**
+     * "keep_pvp" | "keep_market" | "sell_npc"
+     */
+    "action": string;
+    "reason": string;
+}
+
+/**
+ * CatchTriageReport summarizes what SmartCatchTriage keeps for PvP, keeps for Market, or sells to NPC.
+ */
+export interface CatchTriageReport {
+    "totalPokemons": number;
+    "protectedCount": number;
+    "keepPvp": CatchTriageItem[] | null;
+    "keepMarket": CatchTriageItem[] | null;
+    "sellNpc": CatchTriageItem[] | null;
+    "cutoffPower": number;
 }
 
 export interface ChatAdLink {
@@ -291,6 +324,19 @@ export interface ListingDetail {
     "pokemon"?: PokemonDetail | null;
 }
 
+/**
+ * ManualPauseSnapshot exposes selective manual pauses triggered when the user
+ * interacts directly with the game inside the embedded Deck Visual (Bridge).
+ */
+export interface ManualPauseSnapshot {
+    "huntPaused": boolean;
+    "huntSlug"?: string;
+    "teamUntilMs"?: number;
+    "centerUntilMs"?: number;
+    "autoUntilMs"?: number;
+    "anyActive": boolean;
+}
+
 export interface MarketActionResult {
     /**
      * ok | recusado | limite | timeout
@@ -422,6 +468,79 @@ export interface PvpMatchEntry {
     "at": number;
 }
 
+/**
+ * PvpSuggestedMember describes one slot in an optimized 5-Pokémon PvP lineup.
+ */
+export interface PvpSuggestedMember {
+    "id": number;
+    "name": string;
+    "finalSpecies": string;
+    "level": number;
+    "house": number;
+
+    /**
+     * "Tank / Frente" | "Meio" | "DPS Longo Alcance"
+     */
+    "role": string;
+    "range": number;
+    "types": string[] | null;
+    "currentPower": number;
+    "projectedPower": number;
+    "grade": number;
+    "shiny": boolean;
+}
+
+/**
+ * PvpTeamSuggestion is returned by SuggestPvpTeam and used by AutoPvpTeam.
+ */
+export interface PvpTeamSuggestion {
+    "teamIds": number[] | null;
+    "houses": { [_ in string]?: number } | null;
+    "totalPower": number;
+    "projectedPower": number;
+    "members": PvpSuggestedMember[] | null;
+    "weaknessWarnings": string[] | null;
+    "summary": string;
+}
+
+/**
+ * RadarPriceEstimate summarizes a species' shiny market value from Radar 14d history + open listings.
+ */
+export interface RadarPriceEstimate {
+    "species": string;
+    "median14d": number;
+    "sales14d": number;
+    "lowestAd": number;
+    "openAds": number;
+    "suggested": number;
+    "netOrbs": number;
+    "estimatedUsd"?: string;
+    "summary"?: string;
+    "updatedAt"?: string;
+}
+
+/**
+ * RoutineStatusSnapshot summarizes live routine activity for AccountTelemetry.
+ */
+export interface RoutineStatusSnapshot {
+    "preyDay"?: string;
+    "preySpecies"?: string;
+    "sacrificePts": number;
+    "sacrificeBuffMs"?: number;
+    "bossAutoActive": boolean;
+    "bossAutoKey"?: string;
+    "raidWeek"?: string;
+    "raidStatus"?: string;
+    "hatchingCount": number;
+    "hatchingMax": number;
+
+    /**
+     * "xp" | "economy" | "outland" | "pokedex" | "topcatch" | "paused" | ""
+     */
+    "autoHuntMode"?: string;
+    "autoHuntNote"?: string;
+}
+
 export interface SellResult {
     "label": string;
     "qty": number;
@@ -434,6 +553,35 @@ export interface SessionTelemetry {
     "shiniesSeen": number;
     "shiniesCaught": number;
     "showShinies": boolean;
+}
+
+export interface ShinySniperEvent {
+    "atMs": number;
+
+    /**
+     * "shadow_buy" | "shadow_skip" | "scheduled" | "bought" | "missed"
+     */
+    "action": string;
+    "listingId": number;
+    "species": string;
+    "level": number;
+    "grade": number;
+    "price": number;
+    "ref": number;
+    "resale": number;
+    "expectedProfit": number;
+    "accountNick"?: string;
+    "reason": string;
+}
+
+export interface ShinySniperStatus {
+    "mode": string;
+    "salesCached": number;
+    "todayDay": string;
+    "todaySpent": number;
+    "todayCount": number;
+    "inFlightCount": number;
+    "events": ShinySniperEvent[] | null;
 }
 
 export interface TelemetrySnapshot {

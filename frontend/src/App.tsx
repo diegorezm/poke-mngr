@@ -96,6 +96,22 @@ const DEFAULT_SETTINGS: GlobalSettings = {
   localApiToken: "",
   desktopNotifyEnabled: false,
   eventHookCommand: "",
+  ntfyTopic: "",
+  ntfyServer: "https://ntfy.sh",
+  keepAwake: false,
+  radarEnabled: true,
+  sniperAntiBaitPct: 10,
+  sniperDailyBudgetOrbs: 0,
+  shinySniperMode: "off",
+  shinySniperMaxPrice: 1500,
+  shinySniperDailyOrbs: 2000,
+  shinySniperDailyQty: 3,
+  shinySniperReserve: 500,
+  shinySniperMinMargin: 0.45,
+  shinySniperMinProfit: 30,
+  shinySniperMinSales: 3,
+  shinySniperDiscount: 1.1,
+  shinySniperPriceWeight: 0.35,
 };
 
 const EMPTY_EXTERNAL_THEME: ExternalTheme = {

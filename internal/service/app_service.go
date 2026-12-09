@@ -756,3 +756,41 @@ func (s *AppService) OpenLiveLogin(site string) error {
 	win.Focus()
 	return nil
 }
+
+// --- Automation, Selective Pause, ntfy, Radar & Shiny Sniper ---
+
+func (s *AppService) UpdateAccountAutomation(accountID int, auto config.AutomationConfig) (config.AccountRecord, error) {
+	return s.mgr.UpdateAccountAutomation(accountID, auto)
+}
+
+func (s *AppService) ClearManualPause(accountID int, scope string) error {
+	return s.mgr.ClearManualPause(accountID, scope)
+}
+
+func (s *AppService) TestNtfy(server, topic string) error {
+	return s.mgr.Notifier().TestNtfy(context.Background(), server, topic)
+}
+
+func (s *AppService) GetShinySniperStatus() pokeidle.ShinySniperStatus {
+	return s.mgr.Market().ShinySniperStatus()
+}
+
+func (s *AppService) GetRadarShinyPrice(species string) pokeidle.RadarPriceEstimate {
+	return s.mgr.Radar().SuggestShinyPrice(species)
+}
+
+func (s *AppService) BuyMarketBatch(accountID, itemID, qty int, maxPrice, maxTotal int64, moeda string) error {
+	conn := s.mgr.GetConnection(accountID)
+	if conn == nil {
+		return fmt.Errorf("conta não encontrada")
+	}
+	return conn.Market().BuyBatch(context.Background(), itemID, qty, maxPrice, maxTotal, moeda)
+}
+
+func (s *AppService) SuggestPvpTeam(accountID int) (pokeidle.PvpTeamSuggestion, error) {
+	return s.mgr.SuggestPvpTeam(accountID)
+}
+
+func (s *AppService) PreviewCatchTriage(accountID int) (pokeidle.CatchTriageReport, error) {
+	return s.mgr.PreviewCatchTriage(accountID)
+}
