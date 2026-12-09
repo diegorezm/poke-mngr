@@ -8,6 +8,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"poke-mngr/internal/applog"
 	"poke-mngr/internal/config"
 	"poke-mngr/internal/deck"
 	"poke-mngr/internal/lives"
@@ -810,4 +811,14 @@ func (s *AppService) TriggerTeamSync(accountID int) error {
 	}
 	conn.TriggerTeamSync()
 	return nil
+}
+
+// --- Application Logs & Production Diagnostics ---
+
+func (s *AppService) GetAppLogs(limit int) applog.Snapshot {
+	return applog.GetSnapshot(limit)
+}
+
+func (s *AppService) LogFrontendError(source, message, stack string) {
+	applog.LogFrontend(source, message, stack)
 }

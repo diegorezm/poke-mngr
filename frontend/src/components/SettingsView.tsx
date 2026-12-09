@@ -66,6 +66,130 @@ function formatThemeReloadToast(available: boolean): string {
     : "Arquivo theme-noctalia.json não encontrado.";
 }
 
+function normalizeLogSnap(snap: { path?: string; lines?: string[] } | null | undefined): {
+  path: string;
+  lines: string[];
+} {
+  return {
+    path: snap?.path || "",
+    lines: Array.isArray(snap?.lines) ? snap.lines : [],
+  };
+}
+
+function filterLogLines(lines: string[], onlyErrors: boolean): string[] {
+  if (!onlyErrors) return lines;
+  return lines.filter((line) => {
+    const lower = line.toLowerCase();
+    return (
+      lower.includes("err") ||
+      lower.includes("falha") ||
+      lower.includes("panic") ||
+      lower.includes("frontend:") ||
+      lower.includes("critical") ||
+      lower.includes("warn")
+    );
+  });
+}
+
+function DiagnosticsLogSection({ onToast }: { onToast: (msg: string) => void }) {
+  const [logPath, setLogPath] = useState("");
+  const [lines, setLines] = useState<string[]>([]);
+  const [onlyErrors, setOnlyErrors] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const loadLogs = async () => {
+    setLoading(true);
+    try {
+      const snap = await api.getAppLogs(250);
+      const norm = normalizeLogSnap(snap);
+      setLogPath(norm.path);
+      setLines(norm.lines);
+    } catch (e) {
+      onToast(`Erro ao carregar logs: ${String(e)}`);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadLogs();
+  }, []);
+
+  const visibleLines = filterLogLines(lines, onlyErrors);
+  const textToCopy = visibleLines.join("\n");
+
+  const handleCopy = async () => {
+    if (!textToCopy) return;
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setCopied(true);
+      onToast(`${visibleLines.length} linha(s) de log copiadas!`);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (e) {
+      onToast(`Não foi possível copiar os logs: ${String(e)}`);
+    }
+  };
+
+  return (
+    <section className="rounded-2xl bg-[#111525] border border-slate-800 p-5 space-y-3 text-xs">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+            <Terminal className="w-4 h-4 text-sky-400" />
+            Logs &amp; Diagnóstico (Produção)
+          </h3>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            Gravado automaticamente em disco com rotação de 2 MB (inclui backend Go + erros do frontend).
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setOnlyErrors(!onlyErrors)}
+            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+              onlyErrors
+                ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+                : "bg-slate-800 text-slate-300 border-slate-700"
+            }`}
+          >
+            {onlyErrors ? "Mostrando só erros" : "Filtrar erros"}
+          </button>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={loadLogs}
+            className="ds-btn ds-btn-slate ds-btn-sm"
+          >
+            <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} />
+            Atualizar
+          </button>
+          <button
+            type="button"
+            disabled={visibleLines.length === 0}
+            onClick={handleCopy}
+            className="ds-btn ds-btn-blue ds-btn-sm"
+          >
+            {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+            {copied ? "Copiado!" : "Copiar logs"}
+          </button>
+        </div>
+      </div>
+
+      {logPath ? (
+        <div className="text-[11px] font-mono text-slate-400 truncate" title={logPath}>
+          Arquivo: <span className="text-slate-200">{logPath}</span>
+        </div>
+      ) : null}
+
+      <pre className="rounded-xl bg-[#0b0e1b] border border-slate-800 p-3 font-mono text-[11px] leading-relaxed text-slate-200 max-h-64 overflow-auto whitespace-pre-wrap break-all">
+        {visibleLines.length > 0
+          ? visibleLines.join("\n")
+          : "Nenhuma entrada de log encontrada para este filtro."}
+      </pre>
+    </section>
+  );
+}
+
 export function SettingsView({
   settings,
   serverTimeMs,
@@ -1261,6 +1385,9 @@ export function SettingsView({
           </div>
         </div>
       </section>
+
+      {/* Production Logs & Diagnostics Section */}
+      <DiagnosticsLogSection onToast={onToast} />
 
       {/* Auto-Updater Section */}
       <UpdateSection serverTimeMs={serverTimeMs} />

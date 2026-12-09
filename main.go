@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -14,11 +16,13 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"poke-mngr/internal/applog"
 	"poke-mngr/internal/config"
 	"poke-mngr/internal/pokeidle"
 	"poke-mngr/internal/server"
 	"poke-mngr/internal/service"
 	"poke-mngr/internal/store"
+	"poke-mngr/internal/updater"
 )
 
 //go:embed all:frontend/dist
@@ -125,6 +129,19 @@ func (c *localAPIController) stopLocked() {
 }
 
 func main() {
+	closeLog, logErr := applog.Init(config.LogPath())
+	defer closeLog()
+	if logErr != nil {
+		log.Printf("[applog] falha ao abrir arquivo de log: %v", logErr)
+	}
+	log.Printf("[boot] PokeMngr v%s (%s/%s) log=%s", updater.Version, runtime.GOOS, runtime.GOARCH, config.LogPath())
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("[panic] %v\n%s", r, string(debug.Stack()))
+			panic(r)
+		}
+	}()
+
 	st, err := store.Open(config.DBPath())
 	if err != nil {
 		log.Fatalf("falha ao abrir banco de dados: %v", err)

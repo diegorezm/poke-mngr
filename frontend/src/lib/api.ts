@@ -211,6 +211,12 @@ export const api = {
   triggerTeamSync: (accountId: number) =>
     invoke<void>("TriggerTeamSync", accountId),
 
+  // Application Logs & Diagnostics
+  getAppLogs: (limit = 200) =>
+    invoke<{ path: string; lines: string[] }>("GetAppLogs", limit),
+  logFrontendError: (source: string, message: string, stack: string) =>
+    invoke<void>("LogFrontendError", source, message, stack),
+
   onTelemetry: (cb: (snap: TelemetrySnapshot) => void) => {
     return Events.On("telemetry", (ev) => {
       const data = ev?.data as TelemetrySnapshot | undefined;

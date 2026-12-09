@@ -312,6 +312,15 @@ class TabErrorBoundary extends React.Component<
   static getDerivedStateFromError(error: Error) {
     return { error };
   }
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    api
+      .logFrontendError(
+        `react:${this.props.tabKey}`,
+        error.message || String(error),
+        info.componentStack || error.stack || ""
+      )
+      .catch(() => {});
+  }
   componentDidUpdate(prevProps: { tabKey: string }) {
     if (prevProps.tabKey !== this.props.tabKey && this.state.error) {
       this.setState({ error: null });

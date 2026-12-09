@@ -6,13 +6,16 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
 	"time"
 
+	"poke-mngr/internal/applog"
 	"poke-mngr/internal/config"
 	"poke-mngr/internal/pokeidle"
 	"poke-mngr/internal/server"
 	"poke-mngr/internal/store"
+	"poke-mngr/internal/updater"
 )
 
 // Headless VPS server entrypoint (pure Go, zero GUI/Wails dependency, Linux/Windows/Docker ready).
@@ -20,6 +23,13 @@ func main() {
 	addr := flag.String("addr", envOr("POKE_MNGR_ADDR", "127.0.0.1:8080"), "HTTP listen address")
 	token := flag.String("token", os.Getenv("POKE_MNGR_TOKEN"), "Bearer/query API token (recommended when exposed)")
 	flag.Parse()
+
+	closeLog, logErr := applog.Init(config.LogPath())
+	defer closeLog()
+	if logErr != nil {
+		log.Printf("[applog] falha ao abrir arquivo de log: %v", logErr)
+	}
+	log.Printf("[boot-server] PokeMngr v%s (%s/%s) log=%s", updater.Version, runtime.GOOS, runtime.GOARCH, config.LogPath())
 
 	st, err := store.Open(config.DBPath())
 	if err != nil {

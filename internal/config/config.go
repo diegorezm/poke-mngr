@@ -89,6 +89,12 @@ func DBPath() string {
 	return filepath.Join(DataDir(), "app.db")
 }
 
+func LogPath() string {
+	dir := filepath.Join(DataDir(), "logs")
+	_ = os.MkdirAll(dir, 0o700)
+	return filepath.Join(dir, "poke-mngr.log")
+}
+
 func ExternalThemePath() string {
 	if custom := strings.TrimSpace(os.Getenv("POKE_MNGR_THEME_FILE")); custom != "" {
 		return custom
