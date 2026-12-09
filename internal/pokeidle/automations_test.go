@@ -1,6 +1,7 @@
 package pokeidle
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -266,5 +267,69 @@ func TestPvpBuilderBoardPlacementAndCatchTriage(t *testing.T) {
 	}
 	if !foundSell5 {
 		t.Fatalf("expected redundant #5 in SellNPC when TriageKeepMarket=false")
+	}
+}
+
+func TestTeamCenterPitStopCycle(t *testing.T) {
+	var sent []map[string]any
+	te := NewTeamEvoManager("ACC1:Diego", "Diego", func(_ context.Context, payload any) error {
+		if m, ok := payload.(map[string]any); ok {
+			sent = append(sent, m)
+		}
+		return nil
+	}, nil, nil, NewManualPauseTracker())
+
+	opts := config.DefaultAccountOptions()
+	opts.Automation.AutoTeam = true
+	opts.Automation.AutoTeamMax = 2
+	opts.Automation.AutoTeamVisitCenter = true
+
+	// Step 1: Outside Center with stronger Pokémon #2 in Depot -> should send centro.ir
+	estado := map[string]any{
+		"level":         100,
+		"activeId":      1,
+		"huntSlug":      "kanto-cerulean",
+		"noCentro":      false,
+		"centroLivreEm": int64(0),
+		"pokemons": []any{
+			map[string]any{"id": 1, "nome": "Pidgey", "level": 30, "hp": 100, "poder": 500.0, "slot": 0},
+			map[string]any{"id": 2, "nome": "Dragonite", "level": 80, "hp": 300, "poder": 9000.0, "slot": nil},
+		},
+	}
+	te.Tick(context.Background(), opts, estado, nil, time.Now().UnixMilli())
+	if !te.InPitStop() {
+		t.Fatalf("expected pit-stop to start when stronger pokemon is in Depot")
+	}
+	if len(sent) != 1 || sent[0]["t"] != "centro.ir" {
+		t.Fatalf("expected centro.ir, got %+v", sent)
+	}
+
+	// Step 2: Inside Center -> should move #2 into free slot 1
+	estado["noCentro"] = true
+	te.mu.Lock()
+	te.lastTeamAt = time.Time{}
+	te.mu.Unlock()
+	te.Tick(context.Background(), opts, estado, nil, time.Now().UnixMilli())
+	if len(sent) != 2 || sent[1]["t"] != "team.move" || asInt(sent[1]["pokemonId"]) != 2 || asInt(sent[1]["slot"]) != 1 {
+		t.Fatalf("expected team.move for #2 into slot 1, got %+v", sent)
+	}
+
+	// Step 3: #2 is now in slot 1 -> should set active to #2 and return to kanto-cerulean
+	asMap(asSlice(estado["pokemons"])[1])["slot"] = 1
+	te.mu.Lock()
+	te.lastTeamAt = time.Time{}
+	te.mu.Unlock()
+	te.Tick(context.Background(), opts, estado, nil, time.Now().UnixMilli())
+	if te.InPitStop() {
+		t.Fatalf("expected pit-stop to finish after all swaps")
+	}
+	foundReturn := false
+	for _, m := range sent[2:] {
+		if m["t"] == "hunt.select" && m["slug"] == "kanto-cerulean" {
+			foundReturn = true
+		}
+	}
+	if !foundReturn {
+		t.Fatalf("expected hunt.select back to kanto-cerulean, got %+v", sent[2:])
 	}
 }

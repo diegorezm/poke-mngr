@@ -354,6 +354,12 @@ func (ac *AccountConnection) ClearManualPause(scope string) {
 	}
 }
 
+func (ac *AccountConnection) TriggerTeamSync() {
+	if ac.teamEvo != nil {
+		ac.teamEvo.TriggerTeamSync()
+	}
+}
+
 func (ac *AccountConnection) sendRaw(ctx context.Context, data []byte) error {
 	ac.wsMu.Lock()
 	ws := ac.ws
@@ -1104,6 +1110,7 @@ func (ac *AccountConnection) automationLoop(ctx context.Context) {
 			activeSnap := deepCloneMap(ac.hunt.ActivePokemon())
 			huntsSnap := append([]any(nil), ac.hunts...)
 			outTiersSnap := append([]any(nil), ac.outlandTiers...)
+			srvNowMs := time.Now().UnixMilli() + ac.serverOffset
 			ac.mu.RUnlock()
 
 			if ac.routines != nil {
@@ -1114,9 +1121,9 @@ func (ac *AccountConnection) automationLoop(ctx context.Context) {
 				typeTab = ac.autoHunt.TypeTableSnapshot()
 			}
 			if ac.teamEvo != nil {
-				ac.teamEvo.Tick(ctx, opts, estSnap, typeTab)
+				ac.teamEvo.Tick(ctx, opts, estSnap, typeTab, srvNowMs)
 			}
-			if ac.autoHunt != nil {
+			if ac.autoHunt != nil && (ac.teamEvo == nil || !ac.teamEvo.InPitStop()) {
 				ac.autoHunt.Tick(ctx, opts, estSnap, huntsSnap, outTiersSnap, activeSnap)
 			}
 		}
@@ -1156,6 +1163,13 @@ func (ac *AccountConnection) SelectOutlandTier(ctx context.Context, tier int) er
 
 func (ac *AccountConnection) ClaimPass(ctx context.Context) error {
 	return ac.sendJSON(ctx, map[string]any{"t": "passe.resgatar"})
+}
+
+func (ac *AccountConnection) SetActivePokemon(ctx context.Context, pokemonID int) error {
+	if pokemonID <= 0 {
+		return fmt.Errorf("pokemonId inválido")
+	}
+	return ac.sendJSON(ctx, map[string]any{"t": "team.active", "pokemonId": pokemonID})
 }
 
 func (ac *AccountConnection) SellDepot(ctx context.Context) (*SellResult, error) {
@@ -1391,6 +1405,7 @@ func (ac *AccountConnection) Snapshot() AccountTelemetry {
 		Orbs:           asInt64(est["orbs"]),
 		Diamonds:       asInt64(est["diamonds"]),
 		ActivePokemon:  activeSummary,
+		Team:           ac.hunt.TeamSummary(),
 		EquippedPotion: eqPotion,
 		EquippedBall:   eqBall,
 		Hunt:           ht,

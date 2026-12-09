@@ -206,6 +206,10 @@ export const api = {
     invoke<PvpTeamSuggestion>("SuggestPvpTeam", accountId),
   previewCatchTriage: (accountId: number) =>
     invoke<CatchTriageReport>("PreviewCatchTriage", accountId),
+  setActivePokemon: (accountId: number, pokemonId: number) =>
+    invoke<void>("SetActivePokemon", accountId, pokemonId),
+  triggerTeamSync: (accountId: number) =>
+    invoke<void>("TriggerTeamSync", accountId),
 
   onTelemetry: (cb: (snap: TelemetrySnapshot) => void) => {
     return Events.On("telemetry", (ev) => {

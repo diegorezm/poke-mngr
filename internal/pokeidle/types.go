@@ -56,6 +56,8 @@ type PokemonSummary struct {
 	Shiny      bool   `json:"shiny"`
 	Looktype   int    `json:"looktype"`
 	HeldItemID int    `json:"heldItemId"`
+	Slot       int    `json:"slot"`
+	Active     bool   `json:"active"`
 }
 
 type EquippedItem struct {
@@ -115,6 +117,7 @@ type AccountTelemetry struct {
 	Orbs           int64             `json:"orbs"`
 	Diamonds       int64             `json:"diamonds"`
 	ActivePokemon  *PokemonSummary   `json:"activePokemon,omitempty"`
+	Team           []PokemonSummary  `json:"team,omitempty"`
 	EquippedPotion *EquippedItem     `json:"equippedPotion,omitempty"`
 	EquippedBall   *EquippedItem     `json:"equippedBall,omitempty"`
 	Hunt           HuntTelemetry     `json:"hunt"`

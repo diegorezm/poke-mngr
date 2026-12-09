@@ -172,6 +172,17 @@ export function AccountCard({
     }
   };
 
+  const handleSwitchActive = async (pokemonId: number, pokemonName: string) => {
+    if (acc.state !== "ONLINE") return;
+    const nick = acc.nick;
+    try {
+      await api.setActivePokemon(acc.id, pokemonId);
+      onToast(`${nick}: ativo trocado para ${pokemonName}!`);
+    } catch (e) {
+      onToast(`Erro ao trocar ativo: ${String(e)}`);
+    }
+  };
+
   const sessionElapsed =
     acc.session.startedAt > 0
       ? Math.max(0, Math.floor(serverTimeMs / 1000) - acc.session.startedAt)
@@ -401,6 +412,73 @@ export function AccountCard({
             </div>
           )}
         </div>
+
+        {/* Equipe Ativa (até 5 Pokémon na party) */}
+        {acc.team && acc.team.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[10px] font-mono-num font-bold uppercase tracking-wider text-[var(--ink-subtle)]">
+              <span>Equipe Ativa ({acc.team.length}/5)</span>
+              {acc.state === "ONLINE" && acc.team.length > 1 && (
+                <span className="normal-case font-medium">Clique p/ trocar ativo</span>
+              )}
+            </div>
+            <div className="grid grid-cols-5 gap-1.5">
+              {acc.team.map((member) => {
+                const hpPct =
+                  member.maxHp > 0 ? Math.min(100, (member.hp / member.maxHp) * 100) : 0;
+                const fainted = member.hp <= 0;
+                const isActive = Boolean(member.active) || (pk != null && member.id === pk.id);
+                const canClick = acc.state === "ONLINE" && !isActive && !fainted;
+                return (
+                  <button
+                    key={member.id}
+                    type="button"
+                    disabled={!canClick}
+                    onClick={() => {
+                      if (canClick) handleSwitchActive(member.id, member.name);
+                    }}
+                    title={`${member.name} Lv.${member.level} · HP ${member.hp}/${member.maxHp}${isActive ? " (Ativo)" : fainted ? " (Desmaiado)" : " — clique para ativar"}`}
+                    className={`px-inset p-1.5 flex flex-col items-center gap-0.5 text-center transition relative ${
+                      isActive
+                        ? "!border-[var(--dex-red)] ring-1 ring-[var(--dex-red)]/40 bg-[var(--panel-bg)]"
+                        : fainted
+                        ? "opacity-45 grayscale cursor-default"
+                        : canClick
+                        ? "hover:border-[var(--ink-accent-sky)] cursor-pointer"
+                        : "cursor-default"
+                    }`}
+                  >
+                    {isActive && (
+                      <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1 rounded bg-[var(--dex-red)] text-white text-[8px] font-mono-num font-bold leading-tight">
+                        ATIVO
+                      </span>
+                    )}
+                    {member.shiny && (
+                      <span className="absolute top-0.5 right-0.5 text-[9px] pointer-events-none">
+                        ✨
+                      </span>
+                    )}
+                    <PokemonSprite
+                      looktype={member.looktype}
+                      bridgePort={bridgePort}
+                      size={32}
+                      shiny={member.shiny}
+                    />
+                    <span className="text-[10px] font-bold text-[var(--ink)] truncate w-full leading-tight">
+                      {member.name}
+                    </span>
+                    <span className="font-mono-num text-[9px] text-[var(--ink-muted)] leading-none">
+                      Lv.{member.level}
+                    </span>
+                    <div className="w-full mt-0.5">
+                      <DsBar pct={hpPct} tone="hp" height={4} />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* View Switcher (Resumo / Sessão) + Wallet & Timer */}
         <div className="flex items-center justify-between gap-2 flex-wrap border-y border-[var(--border-soft)] py-2 text-xs">

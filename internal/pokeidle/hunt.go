@@ -1,6 +1,7 @@
 package pokeidle
 
 import (
+	"sort"
 	"time"
 )
 
@@ -214,11 +215,7 @@ func (hm *HuntManager) ActivePokemon() map[string]any {
 	return nil
 }
 
-func (hm *HuntManager) ActivePokemonSummary() *PokemonSummary {
-	pk := hm.ActivePokemon()
-	if pk == nil {
-		return nil
-	}
+func pokemonSummaryFromMap(pk map[string]any, activeID int) PokemonSummary {
 	name := asString(pk["apelido"])
 	if name == "" {
 		name = asString(pk["nome"])
@@ -226,8 +223,9 @@ func (hm *HuntManager) ActivePokemonSummary() *PokemonSummary {
 	if name == "" {
 		name = asString(pk["especie"])
 	}
-	return &PokemonSummary{
-		ID:         asInt(pk["id"]),
+	id := asInt(pk["id"])
+	return PokemonSummary{
+		ID:         id,
 		Name:       name,
 		Species:    asString(pk["especie"]),
 		Level:      asInt(pk["level"]),
@@ -238,5 +236,35 @@ func (hm *HuntManager) ActivePokemonSummary() *PokemonSummary {
 		Shiny:      asBool(pk["shiny"]),
 		Looktype:   lookOf(pk),
 		HeldItemID: asInt(pk["heldItemId"]),
+		Slot:       asInt(pk["slot"]),
+		Active:     id > 0 && id == activeID,
 	}
+}
+
+func (hm *HuntManager) ActivePokemonSummary() *PokemonSummary {
+	pk := hm.ActivePokemon()
+	if pk == nil {
+		return nil
+	}
+	s := pokemonSummaryFromMap(pk, asInt(hm.Estado["activeId"]))
+	return &s
+}
+
+func (hm *HuntManager) TeamSummary() []PokemonSummary {
+	activeID := asInt(hm.Estado["activeId"])
+	var team []PokemonSummary
+	for _, raw := range asSlice(hm.Estado["pokemons"]) {
+		pk := asMap(raw)
+		if pk == nil || pk["slot"] == nil {
+			continue
+		}
+		team = append(team, pokemonSummaryFromMap(pk, activeID))
+	}
+	sort.Slice(team, func(i, j int) bool {
+		if team[i].Slot != team[j].Slot {
+			return team[i].Slot < team[j].Slot
+		}
+		return team[i].ID < team[j].ID
+	})
+	return team
 }

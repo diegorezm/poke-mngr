@@ -214,9 +214,10 @@ type AutomationConfig struct {
 	HuntOutlandFrom    int     `json:"huntOutlandFrom"`
 	HuntOutlandTo      int     `json:"huntOutlandTo"`
 	EconomyGoldFloor   int64   `json:"economyGoldFloor"`
-	AutoTeam           bool    `json:"autoTeam"`
-	AutoTeamMax        int     `json:"autoTeamMax"`
-	AutoEvolve         bool    `json:"autoEvolve"`
+	AutoTeam            bool    `json:"autoTeam"`
+	AutoTeamMax         int     `json:"autoTeamMax"`
+	AutoTeamVisitCenter bool    `json:"autoTeamVisitCenter"`
+	AutoEvolve          bool    `json:"autoEvolve"`
 	EvolveMinLevel     int     `json:"evolveMinLevel"`
 	EvolveStoneMaxGold int64   `json:"evolveStoneMaxGold"`
 	EvolveStoneMaxFrac float64 `json:"evolveStoneMaxFrac"`

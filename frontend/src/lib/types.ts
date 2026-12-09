@@ -64,6 +64,7 @@ export interface AutomationConfig {
   economyGoldFloor: number;
   autoTeam: boolean;
   autoTeamMax: number;
+  autoTeamVisitCenter: boolean;
   autoEvolve: boolean;
   evolveMinLevel: number;
   evolveStoneMaxGold: number;
@@ -241,6 +242,8 @@ export interface PokemonSummary {
   shiny: boolean;
   looktype: number;
   heldItemId: number;
+  slot?: number;
+  active?: boolean;
 }
 
 export interface EquippedItem {
@@ -295,6 +298,7 @@ export interface AccountTelemetry {
   orbs: number;
   diamonds: number;
   activePokemon?: PokemonSummary | null;
+  team?: PokemonSummary[];
   equippedPotion?: EquippedItem | null;
   equippedBall?: EquippedItem | null;
   hunt: HuntTelemetry;

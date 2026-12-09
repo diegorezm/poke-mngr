@@ -80,6 +80,7 @@ export interface AutomationConfig {
     "economyGoldFloor": number;
     "autoTeam": boolean;
     "autoTeamMax": number;
+    "autoTeamVisitCenter": boolean;
     "autoEvolve": boolean;
     "evolveMinLevel": number;
     "evolveStoneMaxGold": number;

@@ -27,6 +27,7 @@ export interface AccountTelemetry {
     "orbs": number;
     "diamonds": number;
     "activePokemon"?: PokemonSummary | null;
+    "team"?: PokemonSummary[] | null;
     "equippedPotion"?: EquippedItem | null;
     "equippedBall"?: EquippedItem | null;
     "hunt": HuntTelemetry;
@@ -424,6 +425,8 @@ export interface PokemonSummary {
     "shiny": boolean;
     "looktype": number;
     "heldItemId": number;
+    "slot": number;
+    "active": boolean;
 }
 
 export interface ProbeResult {

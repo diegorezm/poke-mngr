@@ -39,6 +39,7 @@ export function defaultAutomationConfig(): AutomationConfig {
     economyGoldFloor: 200000,
     autoTeam: false,
     autoTeamMax: 5,
+    autoTeamVisitCenter: false,
     autoEvolve: false,
     evolveMinLevel: 20,
     evolveStoneMaxGold: 300000,
@@ -168,6 +169,17 @@ export function AccountAutomationModal({
       onToast(`Erro ao simular triagem: ${String(e)}`);
     }
     setTriageBusy(false);
+  };
+
+  const handleSyncTeamNow = async () => {
+    const payload = { ...cfg };
+    try {
+      await api.updateAccountAutomation(accountId, payload);
+      await api.triggerTeamSync(accountId);
+      onToast(`${nick}: sincronizando equipe no Centro → volta p/ hunt em seguida!`);
+    } catch (e) {
+      onToast(`Erro ao sincronizar equipe: ${String(e)}`);
+    }
   };
 
   return (
@@ -607,6 +619,33 @@ export function AccountAutomationModal({
                       className="ds-input w-full px-2.5 py-1.5 font-mono-num"
                     />
                   </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <label className="flex items-start gap-2 cursor-pointer text-[var(--ink)]">
+                    <input
+                      type="checkbox"
+                      checked={cfg.autoTeamVisitCenter}
+                      onChange={(e) =>
+                        setCfg({ ...cfg, autoTeamVisitCenter: e.target.checked })
+                      }
+                      className="mt-0.5"
+                    />
+                    <span>
+                      <b>Ir ao Centro automaticamente p/ trocar equipe</b>
+                      <span className="block text-[11px] text-[var(--ink-muted)]">
+                        Quando surgir upgrade no Depot, espera sair de combate, vai ao Centro, troca os slots e volta p/ hunt (cooldown 10 min).
+                      </span>
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleSyncTeamNow}
+                    className="ds-btn ds-btn-orange ds-btn-sm shrink-0"
+                    title="Salva e agenda um pit-stop imediato no Centro para puxar os melhores Pokémon do Depot e voltar pra hunt"
+                  >
+                    Trocar Equipe Agora
+                  </button>
                 </div>
 
                 <div className="pt-2 border-t border-[var(--border-soft)] space-y-2">

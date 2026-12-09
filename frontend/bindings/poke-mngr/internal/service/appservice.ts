@@ -328,6 +328,10 @@ export function SendDailyReportNow(webhookURL: string): $CancellablePromise<void
     return $Call.ByID(3946729542, webhookURL);
 }
 
+export function SetActivePokemon(accountID: number, pokemonID: number): $CancellablePromise<void> {
+    return $Call.ByID(4162206886, accountID, pokemonID);
+}
+
 export function SetAutoSellConfig(enabled: boolean, dryRun: boolean): $CancellablePromise<void> {
     return $Call.ByID(2370270258, enabled, dryRun);
 }
@@ -390,6 +394,10 @@ export function ToggleMarketRule(id: number): $CancellablePromise<boolean> {
 
 export function ToggleMarketSellRule(id: number): $CancellablePromise<boolean> {
     return $Call.ByID(1497990879, id);
+}
+
+export function TriggerTeamSync(accountID: number): $CancellablePromise<void> {
+    return $Call.ByID(84595905, accountID);
 }
 
 export function UpdateAccount(acc: config$0.AccountRecord): $CancellablePromise<config$0.AccountRecord> {

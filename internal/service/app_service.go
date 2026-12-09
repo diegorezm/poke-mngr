@@ -794,3 +794,20 @@ func (s *AppService) SuggestPvpTeam(accountID int) (pokeidle.PvpTeamSuggestion, 
 func (s *AppService) PreviewCatchTriage(accountID int) (pokeidle.CatchTriageReport, error) {
 	return s.mgr.PreviewCatchTriage(accountID)
 }
+
+func (s *AppService) SetActivePokemon(accountID, pokemonID int) error {
+	conn := s.mgr.GetConnection(accountID)
+	if conn == nil {
+		return fmt.Errorf("conta não encontrada")
+	}
+	return conn.SetActivePokemon(context.Background(), pokemonID)
+}
+
+func (s *AppService) TriggerTeamSync(accountID int) error {
+	conn := s.mgr.GetConnection(accountID)
+	if conn == nil {
+		return fmt.Errorf("conta não encontrada")
+	}
+	conn.TriggerTeamSync()
+	return nil
+}

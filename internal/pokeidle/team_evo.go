@@ -98,6 +98,13 @@ type stoneQuotePending struct {
 	AskedAt time.Time
 }
 
+type teamPitStop struct {
+	ReturnSlug string
+	StartedAt  time.Time
+	Phase      string // "going" | "swapping"
+	LastStepAt time.Time
+}
+
 type TeamEvoManager struct {
 	mu          sync.Mutex
 	accName     string
@@ -107,14 +114,17 @@ type TeamEvoManager struct {
 	catalog     *ItemCatalog
 	manualPause *ManualPauseTracker
 
-	connectedAt  time.Time
-	lastTeamAt   time.Time
-	lastEvoAt    time.Time
-	lastTriageAt time.Time
-	lastPvpSave  time.Time
-	triedEvo     map[string]bool
-	soldRecently map[int]time.Time
-	pendingQuote *stoneQuotePending
+	connectedAt   time.Time
+	lastTeamAt    time.Time
+	lastEvoAt     time.Time
+	lastTriageAt  time.Time
+	lastPvpSave   time.Time
+	lastPitStopAt time.Time
+	pitStop       *teamPitStop
+	forcePitStop  bool
+	triedEvo      map[string]bool
+	soldRecently  map[int]time.Time
+	pendingQuote  *stoneQuotePending
 }
 
 func NewTeamEvoManager(
@@ -139,6 +149,23 @@ func NewTeamEvoManager(
 func (te *TeamEvoManager) OnWelcome() {
 	te.mu.Lock()
 	te.connectedAt = time.Now()
+	te.pitStop = nil
+	te.forcePitStop = false
+	te.mu.Unlock()
+}
+
+// InPitStop reports whether TeamEvoManager is currently visiting the Pokémon Center to swap party slots.
+func (te *TeamEvoManager) InPitStop() bool {
+	te.mu.Lock()
+	defer te.mu.Unlock()
+	return te.pitStop != nil
+}
+
+// TriggerTeamSync schedules an immediate Center pit-stop on the next tick (bypassing the 10m cooldown once).
+func (te *TeamEvoManager) TriggerTeamSync() {
+	te.mu.Lock()
+	te.forcePitStop = true
+	te.lastTeamAt = time.Time{}
 	te.mu.Unlock()
 }
 
@@ -148,6 +175,7 @@ func (te *TeamEvoManager) Tick(
 	opts config.AccountOptions,
 	estado map[string]any,
 	typeTable map[string]map[string]float64,
+	srvNowMs int64,
 ) {
 	if estado == nil {
 		return
@@ -158,19 +186,25 @@ func (te *TeamEvoManager) Tick(
 
 	teamPaused := te.manualPause != nil && te.manualPause.IsTeamPaused()
 	if !teamPaused {
-		if cfg.AutoTeam || cfg.TrainPvpTeam {
-			te.tickTeam(ctx, now, cfg, estado, typeTable)
+		if cfg.AutoTeam || cfg.TrainPvpTeam || te.InPitStop() || te.hasForcedSync() {
+			te.tickTeam(ctx, now, cfg, estado, typeTable, srvNowMs)
 		}
-		if cfg.AutoEvolve {
+		if cfg.AutoEvolve && !te.InPitStop() {
 			te.tickEvolve(ctx, now, cfg, estado)
 		}
-		if cfg.AutoPvpTeam {
+		if cfg.AutoPvpTeam && !te.InPitStop() {
 			te.tickAutoPvpTeam(ctx, now, estado, typeTable)
 		}
 	}
-	if cfg.SmartCatchTriage {
+	if cfg.SmartCatchTriage && !te.InPitStop() {
 		te.tickSmartCatchTriage(ctx, now, cfg, estado, typeTable)
 	}
+}
+
+func (te *TeamEvoManager) hasForcedSync() bool {
+	te.mu.Lock()
+	defer te.mu.Unlock()
+	return te.forcePitStop
 }
 
 func (te *TeamEvoManager) tickTeam(
@@ -179,9 +213,16 @@ func (te *TeamEvoManager) tickTeam(
 	cfg config.AutomationConfig,
 	estado map[string]any,
 	typeTable map[string]map[string]float64,
+	srvNowMs int64,
 ) {
 	te.mu.Lock()
-	if now.Sub(te.lastTeamAt) < 12*time.Second {
+	ps := te.pitStop
+	forced := te.forcePitStop
+	minGap := 12 * time.Second
+	if ps != nil {
+		minGap = 2 * time.Second
+	}
+	if !forced && now.Sub(te.lastTeamAt) < minGap {
 		te.mu.Unlock()
 		return
 	}
@@ -282,33 +323,121 @@ func (te *TeamEvoManager) tickTeam(
 		desiredSet[d.id] = true
 	}
 
-	// 1. Switch active: if training PvP team, pick under-target PvP member; otherwise strongest alive
-	if preferActiveID > 0 && activeEntry != nil && preferActiveID != activeEntry.id && activeEntry.hp > 0 {
-		target := byID[preferActiveID]
-		te.mu.Lock()
-		te.lastTeamAt = now
-		te.mu.Unlock()
-		log.Printf("[%s] treino PvP: ativo → %s Nv%d (meta Nv%d)", te.accName, asString(target.raw["nome"]), target.level, cfg.TrainPvpTargetLv)
-		_ = te.sendFn(ctx, map[string]any{"t": "team.active", "pokemonId": target.id})
-		return
-	}
-
+	// Check whether any desired Pokémon is still sitting in Depot (slot == nil)
+	needsDepotSwap := false
 	for _, d := range desired {
-		if d.slot != nil && d.hp > 0 {
-			if activeEntry != nil && d.id != activeEntry.id && activeEntry.hp > 0 && d.power > activeEntry.power {
-				te.mu.Lock()
-				te.lastTeamAt = now
-				te.mu.Unlock()
-				log.Printf("[%s] equipe: ativo → %s Nv%d (poder %.0f)", te.accName, asString(d.raw["nome"]), d.level, d.power)
-				_ = te.sendFn(ctx, map[string]any{"t": "team.active", "pokemonId": d.id})
-				return
-			}
+		if d.slot == nil {
+			needsDepotSwap = true
 			break
 		}
 	}
 
-	// 2. Team/Depot moves only work inside Pokémon Center
-	if !asBool(estado["noCentro"]) {
+	// 1. Switch active (works anywhere, unless currently walking to Center for a pit-stop)
+	if ps == nil {
+		if preferActiveID > 0 && activeEntry != nil && preferActiveID != activeEntry.id && activeEntry.hp > 0 {
+			target := byID[preferActiveID]
+			te.mu.Lock()
+			te.lastTeamAt = now
+			te.mu.Unlock()
+			log.Printf("[%s] treino PvP: ativo → %s Nv%d (meta Nv%d)", te.accName, asString(target.raw["nome"]), target.level, cfg.TrainPvpTargetLv)
+			_ = te.sendFn(ctx, map[string]any{"t": "team.active", "pokemonId": target.id})
+			return
+		}
+
+		for _, d := range desired {
+			if d.slot != nil && d.hp > 0 {
+				if activeEntry != nil && d.id != activeEntry.id && activeEntry.hp > 0 && d.power > activeEntry.power {
+					te.mu.Lock()
+					te.lastTeamAt = now
+					te.mu.Unlock()
+					log.Printf("[%s] equipe: ativo → %s Nv%d (poder %.0f)", te.accName, asString(d.raw["nome"]), d.level, d.power)
+					_ = te.sendFn(ctx, map[string]any{"t": "team.active", "pokemonId": d.id})
+					return
+				}
+				break
+			}
+		}
+	}
+
+	// 2. Manage automatic Center pit-stop if desired Pokémon are in Depot
+	inCenter := asBool(estado["noCentro"])
+	boss := asMap(estado["boss"])
+	inBoss := boss["arena"] != nil || asBool(boss["auto"])
+	huntPaused := te.manualPause != nil && te.manualPause.IsHuntPaused()
+
+	if ps == nil && needsDepotSwap && !inCenter && !inBoss && !huntPaused && (cfg.AutoTeamVisitCenter || forced) {
+		te.mu.Lock()
+		cooldownOK := forced || te.lastPitStopAt.IsZero() || now.Sub(te.lastPitStopAt) >= 10*time.Minute
+		if cooldownOK {
+			te.forcePitStop = false
+			te.pitStop = &teamPitStop{
+				ReturnSlug: asString(estado["huntSlug"]),
+				StartedAt:  now,
+				Phase:      "going",
+			}
+			ps = te.pitStop
+		}
+		te.mu.Unlock()
+		if ps != nil {
+			log.Printf("[%s] equipe: upgrade no Depot detectado → indo ao Centro para atualizar equipe (retorno: %s)", te.accName, ps.ReturnSlug)
+		}
+	} else if forced && !needsDepotSwap {
+		te.mu.Lock()
+		te.forcePitStop = false
+		te.mu.Unlock()
+	}
+
+	if ps != nil {
+		// Safety timeouts so we can never get stuck in Center or waiting forever
+		if !inCenter && now.Sub(ps.StartedAt) > 90*time.Second {
+			log.Printf("[%s] equipe: pit-stop expirou aguardando entrar no Centro (90s); cancelando", te.accName)
+			te.mu.Lock()
+			te.pitStop = nil
+			te.lastPitStopAt = now
+			te.mu.Unlock()
+			return
+		}
+		if inCenter && now.Sub(ps.StartedAt) > 75*time.Second {
+			ret := ps.ReturnSlug
+			log.Printf("[%s] equipe: pit-stop atingiu limite de tempo; voltando para a hunt %s", te.accName, ret)
+			te.mu.Lock()
+			te.pitStop = nil
+			te.lastPitStopAt = now
+			te.mu.Unlock()
+			if ret != "" {
+				_ = te.sendFn(ctx, map[string]any{"t": "hunt.select", "slug": ret})
+			}
+			return
+		}
+
+		if !inCenter {
+			lockUntil := asInt64(estado["centroLivreEm"])
+			if lockUntil > 0 && srvNowMs > 0 && srvNowMs < lockUntil {
+				return // wait until combat lock clears
+			}
+			te.mu.Lock()
+			canSend := now.Sub(ps.LastStepAt) >= 3*time.Second
+			if canSend {
+				ps.LastStepAt = now
+				te.lastTeamAt = now
+			}
+			te.mu.Unlock()
+			if canSend {
+				_ = te.sendFn(ctx, map[string]any{"t": "centro.ir"})
+			}
+			return
+		}
+
+		// We are inside the Center!
+		if ps.Phase == "going" {
+			te.mu.Lock()
+			ps.Phase = "swapping"
+			te.mu.Unlock()
+		}
+	}
+
+	// 3. Team/Depot moves only work inside Pokémon Center
+	if !inCenter {
 		return
 	}
 
@@ -358,7 +487,36 @@ func (te *TeamEvoManager) tickTeam(
 				_ = te.sendFn(ctx, map[string]any{"t": "team.move", "pokemonId": weakest.id, "slot": nil})
 				return
 			}
+			// Edge case: only the current active Pokémon is undesired and team is full -> switch active first so next tick removes it!
+			for _, m := range inTeam {
+				if desiredSet[m.id] && m.id != activeID && m.hp > 0 {
+					te.mu.Lock()
+					te.lastTeamAt = now
+					te.mu.Unlock()
+					log.Printf("[%s] equipe: trocando ativo para %s para liberar o ativo antigo", te.accName, asString(m.raw["nome"]))
+					_ = te.sendFn(ctx, map[string]any{"t": "team.active", "pokemonId": m.id})
+					return
+				}
+			}
 			break
+		}
+	}
+
+	// All desired swaps finished while in pit-stop -> set best active & return to hunt!
+	if ps != nil {
+		if preferActiveID > 0 && activeEntry != nil && preferActiveID != activeEntry.id {
+			_ = te.sendFn(ctx, map[string]any{"t": "team.active", "pokemonId": preferActiveID})
+		} else if len(desired) > 0 && desired[0].slot != nil && activeEntry != nil && desired[0].id != activeEntry.id {
+			_ = te.sendFn(ctx, map[string]any{"t": "team.active", "pokemonId": desired[0].id})
+		}
+		ret := ps.ReturnSlug
+		te.mu.Lock()
+		te.pitStop = nil
+		te.lastPitStopAt = now
+		te.mu.Unlock()
+		log.Printf("[%s] equipe: troca concluída no Centro! Voltando para %s", te.accName, ret)
+		if ret != "" {
+			_ = te.sendFn(ctx, map[string]any{"t": "hunt.select", "slug": ret})
 		}
 	}
 }
