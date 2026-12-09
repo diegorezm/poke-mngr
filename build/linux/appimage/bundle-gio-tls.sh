@@ -94,6 +94,49 @@ if [ -n "$GIO_QUERY" ]; then
   fi
 fi
 
+# 3b. Bundle minimal GStreamer 1.0 audio plugins (autoaudiosink, fakesink,
+# pulsesink, audioconvert, audioresample, volume, app) so WebKitGTK Web Audio
+# never hits NULL autoaudiosink / GLib-GObject-CRITICAL spam on distros whose
+# GStreamer plugin path differs from Ubuntu (e.g. Fedora /usr/lib64/gstreamer-1.0).
+GST_SRC_DIR=""
+if command -v pkg-config >/dev/null 2>&1; then
+  GST_SRC_DIR="$(pkg-config --variable=pluginsdir gstreamer-1.0 2>/dev/null || true)"
+fi
+for candidate in \
+  "$GST_SRC_DIR" \
+  "/usr/lib/${ARCH}-linux-gnu/gstreamer-1.0" \
+  "/usr/lib64/gstreamer-1.0" \
+  "/usr/lib/gstreamer-1.0"; do
+  if [ -n "$candidate" ] && [ -f "${candidate}/libgstautodetect.so" ]; then
+    GST_SRC_DIR="$candidate"
+    break
+  fi
+done
+
+if [ -n "$GST_SRC_DIR" ] && [ -f "${GST_SRC_DIR}/libgstautodetect.so" ]; then
+  TARGET_GST_DIR="${APP_DIR}/usr/lib/gstreamer-1.0"
+  mkdir -p "$TARGET_GST_DIR"
+  for plugin in \
+    libgstautodetect.so \
+    libgstcoreelements.so \
+    libgstaudioconvert.so \
+    libgstaudioresample.so \
+    libgstvolume.so \
+    libgstapp.so \
+    libgstpulseaudio.so; do
+    if [ -f "${GST_SRC_DIR}/${plugin}" ]; then
+      cp -L "${GST_SRC_DIR}/${plugin}" "${TARGET_GST_DIR}/${plugin}"
+      chmod 0755 "${TARGET_GST_DIR}/${plugin}"
+      if command -v patchelf >/dev/null 2>&1; then
+        patchelf --set-rpath '$ORIGIN/..' "${TARGET_GST_DIR}/${plugin}"
+      fi
+    fi
+  done
+  echo "Bundled GStreamer audio plugins from ${GST_SRC_DIR}"
+else
+  echo "WARNING: libgstautodetect.so not found on build host; AppImage audio may be muted." >&2
+fi
+
 # 4. Patch AppRun to point GLib/GIO at the bundled modules directory and
 # disable WebKitGTK's DMA-BUF renderer by default inside the AppImage (prevents
 # GPU compositor freezes when Ubuntu-bundled WebKitGTK runs on newer Wayland/Mesa
@@ -132,6 +175,25 @@ if ! grep -q 'WEBKIT_DISABLE_DMABUF_RENDERER=' "$APPRUN"; then
   if ! grep -q 'WEBKIT_DISABLE_DMABUF_RENDERER=' "$tmp"; then
     rm -f "$tmp"
     echo "ERROR: failed to patch WEBKIT_DISABLE_DMABUF_RENDERER into AppRun." >&2
+    exit 1
+  fi
+  mv "$tmp" "$APPRUN"
+  chmod 0755 "$APPRUN"
+fi
+
+if [ -d "${APP_DIR}/usr/lib/gstreamer-1.0" ] && ! grep -q 'GST_PLUGIN_SYSTEM_PATH_1_0=' "$APPRUN"; then
+  tmp="$(mktemp)"
+  awk '
+    { print }
+    /^export GIO_MODULE_DIR=/ {
+      print "export GST_PLUGIN_SYSTEM_PATH_1_0=\"$usr/lib/gstreamer-1.0\""
+      print "export GST_PLUGIN_PATH_1_0=\"$usr/lib/gstreamer-1.0\""
+      print "export GST_REGISTRY_FORK=\"no\""
+    }
+  ' "$APPRUN" > "$tmp"
+  if ! grep -q 'GST_PLUGIN_SYSTEM_PATH_1_0=' "$tmp"; then
+    rm -f "$tmp"
+    echo "ERROR: failed to patch GST_PLUGIN_SYSTEM_PATH_1_0 into AppRun." >&2
     exit 1
   fi
   mv "$tmp" "$APPRUN"

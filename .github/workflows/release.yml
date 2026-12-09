@@ -170,6 +170,8 @@ jobs:
             libgtk-4-dev \
             libwebkitgtk-6.0-dev \
             glib-networking \
+            gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good \
             libx11-dev \
             patchelf \
             desktop-file-utils \
