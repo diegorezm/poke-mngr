@@ -140,19 +140,39 @@ export function DsSwitch({
         checked={checked}
         onChange={onChange}
         disabled={disabled}
-        className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full border-[1.5px] border-[var(--border-dark)] transition-colors duration-150 disabled:opacity-50 ${
-          checked ? "bg-[#16a34a]" : "bg-[#94a3b8] dark:bg-[#3f4756]"
+        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150 disabled:opacity-50 ${
+          checked
+            ? "bg-[var(--bento-accent)] border-[var(--bento-accent)]"
+            : "bg-[var(--panel-deep)] border-[var(--border-dark)]"
         }`}
       >
         <span className="sr-only">{label || "Alternar"}</span>
         <span
-          className={`inline-block h-3.5 w-3.5 transform rounded-full border border-[var(--border-dark)] bg-white shadow transition-transform duration-150 ${
-            checked ? "translate-x-5" : "translate-x-0.5"
+          className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform duration-150 ${
+            checked ? "translate-x-[17px]" : "translate-x-[2px]"
           }`}
         />
       </Switch>
       {label ? <span className="text-xs font-semibold text-[var(--ink)]">{label}</span> : null}
     </div>
+  );
+}
+
+export function HintBadge({
+  text,
+  className = "",
+}: {
+  text: string;
+  className?: string;
+}) {
+  return (
+    <span
+      title={text}
+      aria-label={text}
+      className={`inline-flex h-4 w-4 shrink-0 cursor-help items-center justify-center rounded-full border border-[var(--border-dark)] bg-[var(--panel-alt)] text-[10px] font-bold text-[var(--ink-muted)] hover:border-[var(--bento-accent)] hover:text-[var(--ink)] ${className}`}
+    >
+      ?
+    </span>
   );
 }
 
@@ -179,18 +199,18 @@ export function DsConfirmDialog({
 }) {
   const headerClass =
     tone === "danger"
-      ? "bg-gradient-to-b from-[#e04338] to-[#c72d23]"
-      : "bg-gradient-to-b from-[#2563eb] to-[#1d4ed8]";
+      ? "bg-[var(--danger-soft)] border-b border-[var(--border-mid)] text-[var(--danger-ink)]"
+      : "bg-[var(--bento-accent-soft)] border-b border-[var(--border-mid)] text-[var(--bento-accent-ink)]";
   const confirmBtnClass = tone === "danger" ? "ds-btn-red" : "ds-btn-green";
 
   return (
     <DsDialog open={open} onClose={busy ? () => {} : onClose} maxWidthClass="max-w-md">
       <div className="px-box overflow-hidden text-[var(--ink)] shadow-2xl">
         <div
-          className={`${headerClass} border-b-[1.5px] border-[#1b1f26] px-4 py-3 flex items-center gap-2`}
+          className={`${headerClass} px-4 py-3 flex items-center gap-2`}
         >
           <MiniBall />
-          <span className="font-bold text-sm text-white">{title}</span>
+          <span className="font-bold text-sm">{title}</span>
         </div>
         <div className="p-4 space-y-4 text-xs">
           <p className="text-[var(--ink)] leading-relaxed font-medium">{description}</p>

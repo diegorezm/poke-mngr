@@ -331,20 +331,29 @@ export function PvpView({
               </div>
             </div>
             {suggestion && (
-              <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-100 space-y-1">
-                <div className="font-semibold">{suggestion.summary}</div>
-                <div className="flex flex-wrap gap-2 text-amber-200/80">
+              <div className="rounded-xl bg-[var(--bento-accent-soft)] border border-[var(--bento-accent)]/35 px-3.5 py-2.5 text-[11px] text-[var(--ink)] space-y-1">
+                <div className="font-semibold text-[var(--bento-accent-ink)]">
+                  {suggestion.summary}
+                </div>
+                <div className="flex flex-wrap gap-2 text-[var(--ink-muted)]">
                   {suggestion.members.map((m) => (
                     <span key={m.id} className="font-mono">
                       {m.name} (C{m.house} · {m.role} · Pwr {m.currentPower})
                     </span>
                   ))}
                 </div>
+                {suggestion.weaknessWarnings.length > 0 ? (
+                  <div className="text-[10.5px] text-[var(--warn-ink)] pt-0.5">
+                    Atenção: {suggestion.weaknessWarnings.join(" · ")}
+                  </div>
+                ) : null}
               </div>
             )}
-            <p className="text-slate-400">
-              Clique num Pokémon do seu time abaixo e depois clique numa casa do tabuleiro para posicioná-lo.
-            </p>
+            <div className="px-inset px-3 py-2 text-[11px] text-[var(--ink-muted)] leading-relaxed">
+              <strong className="text-[var(--ink)]">Dica rápida:</strong> clique em{" "}
+              <strong className="text-[var(--ink)]">Montar Melhor Time</strong> para o bot escolher os 5 melhores projetados no Nv 150 (evolução final + sinergia de tipos) e posicionar tanques na frente e longo alcance atrás. Depois clique em{" "}
+              <strong className="text-[var(--ink)]">Salvar Time</strong> para aplicar na Arena. Para mover manualmente, clique num Pokémon da lista abaixo e depois na casa desejada.
+            </div>
 
             {/* 5-row asymmetric arena board */}
             <div className="rounded-xl bg-[#1a1410] border border-amber-900/40 p-3 space-y-1.5">

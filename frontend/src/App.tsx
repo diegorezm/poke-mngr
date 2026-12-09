@@ -1,20 +1,20 @@
 import React, { useEffect, useState } from "react";
+import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import {
-  LayoutDashboard,
-  MonitorPlay,
-  Map as MapIcon,
   Backpack,
+  Eye,
+  EyeOff,
+  Gift,
+  LayoutDashboard,
+  Map as MapIcon,
+  MessageSquare,
+  MonitorPlay,
+  Palette,
+  Radio,
+  Settings,
   Store,
   Swords,
   Ticket,
-  Radio,
-  MessageSquare,
-  Settings,
-  Eye,
-  EyeOff,
-  Moon,
-  Palette,
-  Sun,
 } from "lucide-react";
 import { api } from "./lib/api";
 import {
@@ -22,9 +22,8 @@ import {
   GlobalSettings,
   TelemetrySnapshot,
   fmtBytes,
-  fmtCompact,
 } from "./lib/types";
-import { AccountCard } from "./components/AccountCard";
+import { BentoDashboard } from "./components/BentoDashboard";
 import { DeckView } from "./components/DeckView";
 import { MapaView } from "./components/MapaView";
 import { InventoryView } from "./components/InventoryView";
@@ -35,39 +34,139 @@ import { LivesView } from "./components/LivesView";
 import { ChatView } from "./components/ChatView";
 import { SettingsView } from "./components/SettingsView";
 import { UpdateBanner } from "./components/UpdateCard";
-import { DsRibbon, DsToast, MiniBall, RibbonTone } from "./components/DsPrimitives";
+import { DsToast } from "./components/DsPrimitives";
 
-type TabId =
-  | "dashboard"
-  | "deck"
-  | "mapa"
-  | "inventario"
-  | "mercado"
-  | "pvp"
-  | "passe"
-  | "lives"
-  | "chat"
-  | "config";
+type WorkspaceId = "dashboard" | "mercado" | "pvp" | "social" | "sistema";
+type DashboardSubTab = "overview" | "deck" | "mapa" | "inventario" | "passe";
+type SocialSubTab = "lives" | "chat";
+type DsTheme = "unova" | "cgear" | "crimson" | "cobalt" | "noctalia";
 
-type DsTheme = "day" | "night" | "noctalia";
-
-const NAV_ITEMS: {
-  id: TabId;
+const WORKSPACES: {
+  id: WorkspaceId;
   label: string;
+  hint: string;
   icon: typeof LayoutDashboard;
-  tone: RibbonTone;
-  ribbonTitle: string;
 }[] = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, tone: "red", ribbonTitle: "Contas Ativas · Painel de Treinadores" },
-  { id: "deck", label: "Deck Visual", icon: MonitorPlay, tone: "slate", ribbonTitle: "Deck Visual · Bridge ao Vivo" },
-  { id: "mapa", label: "Mapa / Hunts", icon: MapIcon, tone: "red", ribbonTitle: "Pokédex · Mapa de Hunts" },
-  { id: "inventario", label: "Inventário", icon: Backpack, tone: "slate", ribbonTitle: "PC Box & Mochila · Inventário" },
-  { id: "mercado", label: "Mercado & Sniper", icon: Store, tone: "blue", ribbonTitle: "Poké Mart · Mercado & Sniper" },
-  { id: "pvp", label: "PvP", icon: Swords, tone: "red", ribbonTitle: "Arena PvP · Liga & Tabuleiro" },
-  { id: "passe", label: "Passe", icon: Ticket, tone: "slate", ribbonTitle: "Passe de Batalha · Trilha 30 Dias" },
-  { id: "lives", label: "Lives Twitch/Kick", icon: Radio, tone: "purple", ribbonTitle: "Lives Twitch & Kick" },
-  { id: "chat", label: "Chat", icon: MessageSquare, tone: "blue", ribbonTitle: "Comunicador · Chat do Jogo" },
-  { id: "config", label: "Contas & Config", icon: Settings, tone: "slate", ribbonTitle: "Sistema · Contas & Configurações" },
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    hint: "Visão geral Unova Hex com contas, equipe 5/5, automações ao vivo, Deck Visual, Mapa, Inventário e Passe.",
+    icon: LayoutDashboard,
+  },
+  {
+    id: "mercado",
+    label: "Mercado",
+    hint: "Preços, vitrine, Radar, Sniper de Shinies e auto-venda.",
+    icon: Store,
+  },
+  {
+    id: "pvp",
+    label: "PvP",
+    hint: "Editor de time nas 30 casas, sugestão automática no Nv 150, liga e ranking.",
+    icon: Swords,
+  },
+  {
+    id: "social",
+    label: "Social",
+    hint: "Central de Lives (Twitch/Kick) e Chat do jogo.",
+    icon: Radio,
+  },
+  {
+    id: "sistema",
+    label: "Sistema",
+    hint: "Contas, tokens, proxies, alertas Discord/ntfy, Keep-Awake e atualizações.",
+    icon: Settings,
+  },
+];
+
+const DASHBOARD_SUBTABS: {
+  id: DashboardSubTab;
+  label: string;
+  hint: string;
+  icon: typeof LayoutDashboard;
+}[] = [
+  {
+    id: "overview",
+    label: "Visão Geral",
+    hint: "Painel principal Unova Hex com contas, equipe 5/5 e barras de automação ao vivo.",
+    icon: LayoutDashboard,
+  },
+  {
+    id: "deck",
+    label: "Deck Visual",
+    hint: "Janelas oficiais do jogo rodando ao vivo pelo Bridge sem derrubar o bot.",
+    icon: MonitorPlay,
+  },
+  {
+    id: "mapa",
+    label: "Mapa / Hunts",
+    hint: "Lista completa de hunts, Outland e seleção manual quando quiser.",
+    icon: MapIcon,
+  },
+  {
+    id: "inventario",
+    label: "Inventário & Box",
+    hint: "Itens da mochila, avaliação de estoque e todos os Pokémon do PC Box.",
+    icon: Backpack,
+  },
+  {
+    id: "passe",
+    label: "Passe 30d",
+    hint: "Trilha diária do Passe de Batalha e resgate de recompensas.",
+    icon: Ticket,
+  },
+];
+
+const SOCIAL_SUBTABS: {
+  id: SocialSubTab;
+  label: string;
+  hint: string;
+  icon: typeof Radio;
+}[] = [
+  {
+    id: "lives",
+    label: "Lives Twitch / Kick",
+    hint: "Acompanhe canais parceiros e gerencie slots de lives.",
+    icon: Radio,
+  },
+  {
+    id: "chat",
+    label: "Chat do Jogo",
+    hint: "Leia e envie mensagens nos canais do PokéIdle sem abrir o navegador.",
+    icon: MessageSquare,
+  },
+];
+
+const PALETTE_META: {
+  id: Exclude<DsTheme, "noctalia">;
+  label: string;
+  swatch: string;
+  desc: string;
+}[] = [
+  {
+    id: "unova",
+    label: "Unova Cobalt (B2W2)",
+    swatch: "#1d9bf0",
+    desc: "Clássico Gen 5 azul & ciano",
+  },
+  {
+    id: "cgear",
+    label: "C-Gear Night",
+    swatch: "#22d3ee",
+    desc: "Escuro cyber para jogar à noite",
+  },
+  {
+    id: "crimson",
+    label: "Pokédex Crimson Hex",
+    swatch: "#d93842",
+    desc: "Vermelho clássico com hexágonos",
+  },
+  {
+    id: "cobalt",
+    label: "Slate & Cobalto (Claro)",
+    swatch: "#2563eb",
+    desc: "Claro limpo para ambientes iluminados",
+  },
 ];
 
 const DEFAULT_SETTINGS: GlobalSettings = {
@@ -151,35 +250,58 @@ function applyDocumentTheme(theme: DsTheme, externalTheme: ExternalTheme) {
   }
 
   root.removeAttribute("data-appearance");
-  if (theme === "night" || (theme === "noctalia" && !externalTheme.available)) {
-    root.setAttribute("data-theme", "night");
-  } else {
-    root.removeAttribute("data-theme");
-  }
-}
-
-function nextThemeMode(cur: DsTheme, hasExternal: boolean): DsTheme {
-  if (cur === "day") return "night";
-  if (cur === "night") return hasExternal ? "noctalia" : "day";
-  return "day";
+  const resolved = theme === "noctalia" ? "unova" : theme;
+  root.setAttribute("data-theme", resolved);
 }
 
 function readInitialTheme(): DsTheme {
   try {
-    const saved = localStorage.getItem("pokemngr.dsTheme");
-    if (saved === "night" || saved === "noctalia") return saved;
-    return "day";
+    const saved = localStorage.getItem("pokemngr.dsTheme.v2");
+    if (
+      saved === "unova" ||
+      saved === "cgear" ||
+      saved === "crimson" ||
+      saved === "cobalt" ||
+      saved === "noctalia"
+    ) {
+      return saved;
+    }
+    return "unova";
   } catch {
-    return "day";
+    return "unova";
   }
 }
 
 function saveTheme(theme: DsTheme) {
   try {
-    localStorage.setItem("pokemngr.dsTheme", theme);
+    localStorage.setItem("pokemngr.dsTheme.v2", theme);
   } catch {
     // Ignore storage unavailability
   }
+}
+
+function currentThemeLabel(theme: DsTheme, externalTheme: ExternalTheme): string {
+  if (theme === "noctalia" && externalTheme.available) {
+    return externalTheme.name || "Noctalia";
+  }
+  if (theme === "cgear") return "C-Gear Night";
+  if (theme === "crimson") return "Crimson Hex";
+  if (theme === "cobalt") return "Claro";
+  return "Unova B2W2";
+}
+
+function formatClaimPassesToast(count: number): string {
+  return count > 0
+    ? `${count} passe(s) diário(s) resgatados!`
+    : "Nenhum passe pendente para resgate.";
+}
+
+function currentThemeSwatch(theme: DsTheme): string {
+  if (theme === "cgear") return "#22d3ee";
+  if (theme === "crimson") return "#d93842";
+  if (theme === "cobalt") return "#2563eb";
+  if (theme === "noctalia") return "var(--bento-accent)";
+  return "#1d9bf0";
 }
 
 class TabErrorBoundary extends React.Component<
@@ -198,14 +320,15 @@ class TabErrorBoundary extends React.Component<
   render() {
     if (this.state.error) {
       return (
-        <div className="px-box p-6 max-w-xl mx-auto mt-8 space-y-3 text-xs">
-          <div className="font-bold text-sm text-[var(--ink-accent-rose)]">
-            Erro ao renderizar esta aba
+        <div className="unova-panel p-6 max-w-xl mx-auto mt-8 space-y-3 text-xs">
+          <div className="font-bold text-sm text-[var(--danger-ink)]">
+            Erro ao renderizar esta área
           </div>
           <pre className="whitespace-pre-wrap font-mono text-[11px] px-inset p-3 overflow-auto text-[var(--ink)]">
             {this.state.error.message}
           </pre>
           <button
+            type="button"
             onClick={() => this.setState({ error: null })}
             className="ds-btn ds-btn-blue"
           >
@@ -219,7 +342,9 @@ class TabErrorBoundary extends React.Component<
 }
 
 export function App() {
-  const [tab, setTab] = useState<TabId>("dashboard");
+  const [workspace, setWorkspace] = useState<WorkspaceId>("dashboard");
+  const [dashSub, setDashSub] = useState<DashboardSubTab>("overview");
+  const [socialSub, setSocialSub] = useState<SocialSubTab>("lives");
   const [theme, setTheme] = useState<DsTheme>(readInitialTheme);
   const [externalTheme, setExternalTheme] = useState<ExternalTheme>(EMPTY_EXTERNAL_THEME);
   const [snap, setSnap] = useState<TelemetrySnapshot>(() => ({
@@ -229,7 +354,7 @@ export function App() {
   }));
   const [settings, setSettings] = useState<GlobalSettings>(DEFAULT_SETTINGS);
   const [toast, setToast] = useState<string | null>(null);
-  const [dragId, setDragId] = useState<number | null>(null);
+  const [claimingPasses, setClaimingPasses] = useState(false);
 
   useEffect(() => {
     applyDocumentTheme(theme, externalTheme);
@@ -255,358 +380,428 @@ export function App() {
     };
   }, []);
 
-  const onlineCount = snap.accounts.filter((a) => a.state === "ONLINE").length;
-  const totalXpH = snap.accounts.reduce((s, a) => s + (a.hunt?.xpPerHour || 0), 0);
-  const totalGoldH = snap.accounts.reduce((s, a) => s + (a.hunt?.goldPerHour || 0), 0);
-  const totalGold = snap.accounts.reduce((s, a) => s + (a.gold || 0), 0);
-  const totalOrbs = snap.accounts.reduce((s, a) => s + (a.orbs || 0), 0);
   const openBridges = snap.accounts.filter((a) => a.bridgeAttached).length;
+  const claimablePasses = snap.accounts.filter(
+    (a) => a.state === "ONLINE" && a.pass.canClaim
+  ).length;
 
-  const activeNav = NAV_ITEMS.find((n) => n.id === tab) || NAV_ITEMS[0];
+  const isDeckFullView = workspace === "dashboard" && dashSub === "deck";
+  const boundaryKey = `${workspace}:${dashSub}:${socialSub}`;
 
-  const handleDropOn = async (targetId: number) => {
-    if (dragId === null || dragId === targetId) return;
-    const ids = snap.accounts.map((a) => a.id);
-    const from = ids.indexOf(dragId);
-    const to = ids.indexOf(targetId);
-    if (from === -1 || to === -1) return;
-    ids.splice(from, 1);
-    ids.splice(to, 0, dragId);
-    setDragId(null);
-    await api.reorderAccounts(ids).catch(() => {});
+  const handleReorderAccounts = async (ids: number[]) => {
+    try {
+      await api.reorderAccounts(ids);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleClaimAllPasses = async () => {
+    setClaimingPasses(true);
+    try {
+      const count = await api.claimAllPasses();
+      showToast(formatClaimPassesToast(count));
+    } catch (e) {
+      showToast(`Erro ao resgatar passes: ${String(e)}`);
+    }
+    setClaimingPasses(false);
+  };
+
+  const handleToggleAllGames = async () => {
+    const closing = openBridges > 0;
+    try {
+      if (closing) {
+        await api.closeAllGameWindows();
+        showToast("Janelas do Deck fechadas.");
+      } else {
+        await api.openAllGameWindows();
+        setWorkspace("dashboard");
+        setDashSub("deck");
+      }
+    } catch (e) {
+      showToast(`Erro ao alternar janelas do Deck: ${String(e)}`);
+    }
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[var(--shell-bg)] text-[var(--ink)]">
-      {/* Pokédex Red Edition Hardware Sidebar */}
-      <aside className="w-60 shrink-0 ds-sidebar flex flex-col">
-        {/* Iconic Pokédex Crimson Bezel + Blue Camera Lens + RGB LEDs */}
-        <div className="ds-pokedex-bezel border-b-[1.5px] border-[#1b1f26] px-3.5 py-3 flex items-center gap-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
-          <div className="pokedex-lens" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-[15px] tracking-tight leading-none">
-                PokeMngr
-              </span>
-              <span className="inline-flex items-center gap-1" aria-hidden="true">
-                <span className="w-2 h-2 rounded-full bg-[#ef4444] border border-[#1b1f26]" />
-                <span className="w-2 h-2 rounded-full bg-[#facc15] border border-[#1b1f26]" />
-                <span className="w-2 h-2 rounded-full bg-[#4ade80] border border-[#1b1f26]" />
-              </span>
+    <div className="unova-canvas flex flex-col h-screen w-screen overflow-hidden text-[var(--ink)]">
+      {/* UNOVA HEX TOP BAR — 5 CHAMFERED WORKSPACES */}
+      <header className="unova-topbar shrink-0 px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 flex-wrap">
+        {/* Brand Hex Mark + Live Bridge Status */}
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => {
+              setWorkspace("dashboard");
+              setDashSub("overview");
+            }}
+            className="flex items-center gap-2.5 cursor-pointer"
+          >
+            <div className="unova-brand-hex">
+              <span>P</span>
             </div>
-            <div className="ds-pokedex-bezel-sub font-mono-num text-[10px] font-semibold mt-0.5 tracking-wider">
-              DEX-OS · BRIDGE WS
-            </div>
+            <span className="font-extrabold text-[15px] tracking-wide ds-text text-[var(--ink)]">
+              POKEMNGR
+            </span>
+          </button>
+
+          <div
+            title={
+              snap.memory && snap.memory.totalBytes > 0
+                ? `Bridge local porta ${snap.bridgePort || "OFF"} · App: ${fmtBytes(snap.memory.appBytes)} · WebView: ${fmtBytes(snap.memory.webViewBytes)} (${snap.memory.processCount} proc.)`
+                : "Status do Bridge WS local para conectar janelas do jogo sem derrubar o bot"
+            }
+            className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-black/25 border border-[var(--border-mid)] px-2.5 py-1 text-[10.5px] font-mono-num text-[var(--ink-muted)]"
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                snap.bridgePort ? "bg-[var(--ok)] animate-ds-led" : "bg-[var(--ink-subtle)]"
+              }`}
+            />
+            <span>{snap.bridgePort ? `Bridge :${snap.bridgePort}` : "Bridge OFF"}</span>
+            {snap.memory && snap.memory.totalBytes > 0 ? (
+              <span className="text-[var(--ink-subtle)]">
+                · {fmtBytes(snap.memory.totalBytes)}
+              </span>
+            ) : null}
           </div>
         </div>
 
-        <div className="text-[10px] font-bold uppercase tracking-widest text-[var(--ink-subtle)] px-3.5 pt-3.5 pb-1.5">
-          Módulos
-        </div>
-
-        <nav className="flex-1 px-2.5 pb-2.5 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.map((item) => {
+        {/* Centered 5-Area Chamfered B2W2 Navigation */}
+        <nav
+          aria-label="Navegação principal"
+          className="inline-flex items-center gap-1 overflow-x-auto max-w-full py-0.5"
+        >
+          {WORKSPACES.map((item) => {
             const Icon = item.icon;
-            const active = tab === item.id;
+            const active = workspace === item.id;
             return (
               <button
                 key={item.id}
-                onClick={() => setTab(item.id)}
-                className={`group w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-semibold transition-all duration-120 cursor-pointer ${
-                  active
-                    ? "ds-nav-active bg-[var(--dex-red)] text-white border-[1.5px] border-[#1b1f26] shadow-[0_2px_0_#1b1f26]"
-                    : "text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--panel-bg)] border-[1.5px] border-transparent hover:border-[var(--border-mid)]"
-                }`}
+                type="button"
+                title={item.hint}
+                onClick={() => setWorkspace(item.id)}
+                className={`hex-nav-chip ${active ? "is-active" : ""}`}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  {active ? (
-                    <MiniBall className="group-hover-wobble" />
-                  ) : (
-                    <Icon className="w-4 h-4 shrink-0 opacity-80" />
-                  )}
-                  <span className="truncate">{item.label}</span>
+                <span className="ds-text">
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  {item.label}
                 </span>
-                {active && (
-                  <span className="ds-nav-active-dot w-1.5 h-1.5 rounded-full bg-white shrink-0" />
-                )}
               </button>
             );
           })}
         </nav>
 
-        {/* Bottom Hardware Telemetry Screen */}
-        <div className="p-2.5 border-t-[1.5px] border-[var(--border-mid)]">
-          <div className="rounded-lg bg-[#1b1f26] border border-[#2d3442] px-3 py-2.5 text-[11px] text-[#cbd5e1] space-y-1.5">
-            <div className="flex justify-between items-center">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <span
-                  className={`inline-block w-2 h-2 rounded-full ${
-                    snap.bridgePort
-                      ? "bg-[#22c55e] animate-ds-led"
-                      : "bg-slate-500"
-                  }`}
-                />
-                Bridge local
-              </span>
-              <span className="font-mono-num text-[11px] font-bold text-[#4ade80]">
-                {snap.bridgePort ? `:${snap.bridgePort}` : "OFF"}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-slate-400">Telas Deck</span>
-              <span className="font-mono-num text-[11px] font-bold text-[#38bdf8]">
-                {openBridges}/{snap.accounts.length}
-              </span>
-            </div>
-            {snap.memory && snap.memory.totalBytes > 0 && (
-              <div
-                className="flex justify-between items-center"
-                title={`App: ${fmtBytes(snap.memory.appBytes)} · WebView2: ${fmtBytes(snap.memory.webViewBytes)} (${snap.memory.processCount} processos)`}
-              >
-                <span className="text-slate-400">Memória RAM</span>
-                <span className="font-mono-num text-[11px] font-bold text-[#fbbf24]">
-                  {fmtBytes(snap.memory.totalBytes)}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content Column */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Hardware Telemetry Bar */}
-        <header className="min-h-14 shrink-0 bg-[var(--panel-bg)] border-b-[1.5px] border-[var(--border-dark)] px-5 py-2 flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="px-inset px-2.5 py-1 inline-flex items-center gap-1.5 text-xs">
-              <span className="text-[var(--ink-muted)] font-semibold">Online</span>
-              <span className="font-mono-num font-bold text-[var(--ink-accent-green)]">
-                {onlineCount}/{snap.accounts.length}
-              </span>
-            </div>
-            <div className="px-inset px-2.5 py-1 inline-flex items-center gap-1.5 text-xs">
-              <span className="text-[var(--ink-muted)] font-semibold">XP/h</span>
-              <span className="font-mono-num font-bold text-[var(--ink-accent-sky)]">
-                {fmtCompact(totalXpH)}
-              </span>
-            </div>
-            <div className="px-inset px-2.5 py-1 inline-flex items-center gap-1.5 text-xs">
-              <span className="text-[var(--ink-muted)] font-semibold">Ouro/h</span>
-              <span className="font-mono-num font-bold text-[var(--ink-accent-amber)]">
-                {fmtCompact(totalGoldH)}
-              </span>
-            </div>
-            <div className="px-inset px-2.5 py-1 inline-flex items-center gap-1.5 text-xs">
-              <span className="text-[var(--ink-muted)] font-semibold">Total</span>
-              <span className="font-mono-num font-bold text-[var(--ink)]">
-                {fmtCompact(totalGold)}
-              </span>
-            </div>
-            <div className="px-inset px-2.5 py-1 inline-flex items-center gap-1.5 text-xs">
-              <span className="text-[var(--ink-muted)] font-semibold">Gemas</span>
-              <span className="font-mono-num font-bold text-[var(--ink-accent-fuchsia)]">
-                {fmtCompact(totalOrbs)}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
+        {/* Right Controls: Claim Passes + Palette Picker + Deck CTA */}
+        <div className="flex items-center gap-2 shrink-0">
+          {claimablePasses > 0 ? (
             <button
-              onClick={() => setTheme((t) => nextThemeMode(t, externalTheme.available))}
-              className="ds-btn ds-btn-slate ds-btn-sm"
-              title={
-                externalTheme.available
-                  ? "Alternar tema: Pokédex Claro → Carbon Dark → Noctalia"
-                  : "Alternar entre Pokédex Red (Claro) e Smoked Carbon (Escuro)"
-              }
+              type="button"
+              disabled={claimingPasses}
+              onClick={handleClaimAllPasses}
+              title="Resgata automaticamente as recompensas prontas do Passe Diário em todas as contas online"
+              className="ds-btn ds-btn-green ds-btn-sm"
             >
-              {theme === "day" ? (
+              <Gift className="w-3.5 h-3.5" />
+              Passe ({claimablePasses})
+            </button>
+          ) : null}
+
+          {/* Palette Picker Popover */}
+          <Popover className="relative">
+            <PopoverButton
+              title="Trocar paleta da interface (Unova Cobalt, C-Gear Night, Pokédex Crimson, Claro)"
+              className="ds-btn ds-btn-slate ds-btn-sm"
+            >
+              <span
+                className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/40"
+                style={{ backgroundColor: currentThemeSwatch(theme) }}
+              />
+              <span className="hidden sm:inline">{currentThemeLabel(theme, externalTheme)}</span>
+              <Palette className="w-3.5 h-3.5 sm:hidden" />
+            </PopoverButton>
+            <PopoverPanel
+              anchor="bottom end"
+              className="z-50 mt-1.5 w-60 rounded-xl border border-[var(--border-dark)] bg-[var(--panel-bg)] p-1.5 shadow-2xl"
+            >
+              {({ close }) => (
+                <div className="space-y-0.5">
+                  <div className="px-2.5 py-1 text-[10px] font-bold text-[var(--ink-subtle)]">
+                    Estilo &amp; Paleta Unova Hex
+                  </div>
+                  {PALETTE_META.map((pal) => {
+                    const selected = theme === pal.id;
+                    return (
+                      <button
+                        key={pal.id}
+                        type="button"
+                        onClick={() => {
+                          setTheme(pal.id);
+                          close();
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                          selected
+                            ? "bg-[var(--bento-accent-soft)] text-[var(--ink)] border border-[var(--bento-accent)]/40"
+                            : "hover:bg-[var(--panel-deep)] text-[var(--ink)] border border-transparent"
+                        }`}
+                      >
+                        <span
+                          className="w-3 h-3 rounded-full shrink-0 border border-white/40"
+                          style={{ backgroundColor: pal.swatch }}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold leading-tight">{pal.label}</div>
+                          <div className="text-[10px] text-[var(--ink-subtle)]">{pal.desc}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                  {externalTheme.available ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTheme("noctalia");
+                        close();
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                        theme === "noctalia"
+                          ? "bg-[var(--bento-accent-soft)] text-[var(--ink)] border border-[var(--bento-accent)]/40"
+                          : "hover:bg-[var(--panel-deep)] text-[var(--ink)] border border-transparent"
+                      }`}
+                    >
+                      <Palette className="w-3.5 h-3.5 text-[var(--bento-accent-ink)] shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold leading-tight">
+                          {externalTheme.name || "Noctalia"}
+                        </div>
+                        <div className="text-[10px] text-[var(--ink-subtle)]">
+                          Tema sincronizado do sistema
+                        </div>
+                      </div>
+                    </button>
+                  ) : null}
+                </div>
+              )}
+            </PopoverPanel>
+          </Popover>
+
+          <button
+            type="button"
+            disabled={snap.accounts.length === 0 && openBridges === 0}
+            onClick={handleToggleAllGames}
+            title={
+              openBridges > 0
+                ? "Fecha todas as janelas visuais do jogo (o bot continua rodando leve em segundo plano)"
+                : "Abre as janelas oficiais do jogo no Deck Visual sem desconectar o bot"
+            }
+            className={`hex-nav-chip ${openBridges > 0 ? "is-active" : ""}`}
+          >
+            <span className="ds-text">
+              {openBridges > 0 ? (
                 <>
-                  <Moon className="w-3.5 h-3.5" /> Carbon Dark
-                </>
-              ) : theme === "night" && externalTheme.available ? (
-                <>
-                  <Palette className="w-3.5 h-3.5" /> {externalTheme.name || "Noctalia"}
+                  <EyeOff className="w-3.5 h-3.5" />
+                  Fechar ({openBridges})
                 </>
               ) : (
                 <>
-                  <Sun className="w-3.5 h-3.5" /> Pokédex Claro
+                  <Eye className="w-3.5 h-3.5" />
+                  Abrir Deck
                 </>
               )}
-            </button>
+            </span>
+          </button>
+        </div>
+      </header>
 
-            {openBridges > 0 ? (
-              <button
-                onClick={() => api.closeAllGameWindows()}
-                className="ds-btn ds-btn-red ds-btn-sm"
-              >
-                <EyeOff className="w-3.5 h-3.5" /> Fechar Jogos ({openBridges})
-              </button>
-            ) : (
-              <button
-                disabled={snap.accounts.length === 0}
-                onClick={() => api.openAllGameWindows()}
-                className="ds-btn ds-btn-blue ds-btn-sm"
-              >
-                <Eye className="w-3.5 h-3.5" /> Abrir Deck
-              </button>
-            )}
+      {/* SECONDARY SUB-BAR FOR DASHBOARD & SOCIAL */}
+      {workspace === "dashboard" ? (
+        <div className="unova-subbar shrink-0 px-4 sm:px-5 py-1.5 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1 overflow-x-auto max-w-full">
+            {DASHBOARD_SUBTABS.map((sub) => {
+              const Icon = sub.icon;
+              const active = dashSub === sub.id;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  title={sub.hint}
+                  onClick={() => setDashSub(sub.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? "bg-[var(--bento-accent-soft)] text-[var(--bento-accent-ink)] border border-[var(--bento-accent)]/40"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-black/15 border border-transparent"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{sub.label}</span>
+                  {sub.id === "passe" && claimablePasses > 0 ? (
+                    <span className="w-2 h-2 rounded-full bg-[var(--ok)]" />
+                  ) : null}
+                  {sub.id === "deck" && openBridges > 0 ? (
+                    <span className="font-mono-num text-[10px] px-1.5 rounded-full bg-[var(--bento-accent)] text-[var(--bento-on-accent)] font-extrabold">
+                      {openBridges}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
-        </header>
+          <span className="hidden lg:inline text-[11px] text-[var(--ink-muted)]">
+            {DASHBOARD_SUBTABS.find((s) => s.id === dashSub)?.hint}
+          </span>
+        </div>
+      ) : null}
 
-        {/* Update Available Banner */}
-        <UpdateBanner />
+      {workspace === "social" ? (
+        <div className="unova-subbar shrink-0 px-4 sm:px-5 py-1.5 flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1">
+            {SOCIAL_SUBTABS.map((sub) => {
+              const Icon = sub.icon;
+              const active = socialSub === sub.id;
+              return (
+                <button
+                  key={sub.id}
+                  type="button"
+                  title={sub.hint}
+                  onClick={() => setSocialSub(sub.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-bold transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[var(--bento-accent-soft)] text-[var(--bento-accent-ink)] border border-[var(--bento-accent)]/40"
+                      : "text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-black/15 border border-transparent"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{sub.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="hidden md:inline text-[11px] text-[var(--ink-muted)]">
+            {SOCIAL_SUBTABS.find((s) => s.id === socialSub)?.hint}
+          </span>
+        </div>
+      ) : null}
 
-        {/* Workspace Canvas */}
-        <main
-          className={
-            tab === "deck"
-              ? "flex-1 overflow-hidden p-0 ds-themed-view"
-              : "flex-1 overflow-y-auto p-5"
-          }
-        >
-          <TabErrorBoundary tabKey={tab}>
-            <div key={tab} className={tab === "deck" ? "h-full animate-ds-tab" : "space-y-4 animate-ds-tab"}>
-              {tab !== "deck" && tab !== "mapa" && (
-                <DsRibbon
-                  title={activeNav.ribbonTitle}
-                  tone={activeNav.tone}
-                  right={
-                    tab === "dashboard" && snap.accounts.length > 0 ? (
-                      <span className="text-xs font-medium text-white/90">
-                        Arraste os cartões para reordenar · Clique em Poção ou Pokébola para equipar
-                      </span>
-                    ) : undefined
-                  }
-                />
-              )}
+      {/* Update Available Banner */}
+      <UpdateBanner />
 
-              {tab === "dashboard" && (
-                <div className="space-y-4">
-                  {snap.accounts.length === 0 ? (
-                    <div className="px-box p-10 text-center space-y-4 max-w-xl mx-auto mt-8">
-                      <div className="mx-auto w-11 h-11 rounded-full border-2 border-[#1b1f26] bg-gradient-to-b from-[#e04338] via-[#1b1f26] to-white animate-ds-idle" />
-                      <div className="text-lg font-bold text-[var(--ink)]">
-                        Bem-vindo ao PokeMngr
-                      </div>
-                      <p className="text-sm text-[var(--ink-muted)]">
-                        Adicione até 4 contas do <b>pokeidle.io</b> para farmar leve na bandeja do Windows e abrir a visualização ao vivo do personagem quando quiser sem derrubar a sessão (Bridge WS).
-                      </p>
-                      <button
-                        onClick={() => setTab("config")}
-                        className="ds-btn ds-btn-red"
-                      >
-                        Adicionar Primeira Conta
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                      {snap.accounts.map((acc, index) => (
-                        <AccountCard
-                          key={acc.id}
-                          acc={acc}
-                          cardIndex={index}
-                          bridgePort={snap.bridgePort}
-                          serverTimeMs={snap.serverTimeMs}
-                          cardStyle={settings.cardStyle}
-                          onToast={showToast}
-                          onDragStart={() => setDragId(acc.id)}
-                          onDragOver={(e) => e.preventDefault()}
-                          onDrop={() => handleDropOn(acc.id)}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+      {/* MAIN WORKSPACE CANVAS */}
+      <main
+        className={
+          isDeckFullView
+            ? "flex-1 overflow-hidden p-0 ds-themed-view"
+            : "flex-1 overflow-y-auto px-4 sm:px-6 py-4"
+        }
+      >
+        <TabErrorBoundary tabKey={boundaryKey}>
+          <div
+            key={boundaryKey}
+            className={
+              isDeckFullView
+                ? "h-full animate-ds-tab"
+                : "max-w-[1440px] mx-auto space-y-4 animate-ds-tab"
+            }
+          >
+            {workspace === "dashboard" && dashSub === "overview" ? (
+              <BentoDashboard
+                accounts={snap.accounts}
+                bridgePort={snap.bridgePort}
+                serverTimeMs={snap.serverTimeMs}
+                settings={settings}
+                onToast={showToast}
+                onNavigate={(ws) => setWorkspace(ws)}
+                onOpenDeck={() => setDashSub("deck")}
+                onReorderAccounts={handleReorderAccounts}
+              />
+            ) : null}
 
-              {tab === "deck" && (
-                <DeckView
-                  accounts={snap.accounts}
-                  settings={settings}
-                  onSettingsChange={setSettings}
-                  onToast={showToast}
-                />
-              )}
+            {workspace === "dashboard" && dashSub === "deck" ? (
+              <DeckView
+                accounts={snap.accounts}
+                settings={settings}
+                onSettingsChange={setSettings}
+                onToast={showToast}
+              />
+            ) : null}
 
-              {tab === "mapa" && (
-                <MapaView
+            {workspace === "dashboard" && dashSub === "mapa" ? (
+              <MapaView
+                accounts={snap.accounts}
+                bridgePort={snap.bridgePort}
+                onToast={showToast}
+              />
+            ) : null}
+
+            {workspace === "dashboard" && dashSub === "inventario" ? (
+              <div className="ds-themed-view">
+                <InventoryView
                   accounts={snap.accounts}
                   bridgePort={snap.bridgePort}
                   onToast={showToast}
                 />
-              )}
+              </div>
+            ) : null}
 
-              {tab === "inventario" && (
-                <div className="ds-themed-view">
-                  <InventoryView
-                    accounts={snap.accounts}
-                    bridgePort={snap.bridgePort}
-                    onToast={showToast}
-                  />
-                </div>
-              )}
+            {workspace === "dashboard" && dashSub === "passe" ? (
+              <div className="ds-themed-view">
+                <PassView
+                  accounts={snap.accounts}
+                  serverTimeMs={snap.serverTimeMs}
+                  onToast={showToast}
+                />
+              </div>
+            ) : null}
 
-              {tab === "passe" && (
-                <div className="ds-themed-view">
-                  <PassView
-                    accounts={snap.accounts}
-                    serverTimeMs={snap.serverTimeMs}
-                    onToast={showToast}
-                  />
-                </div>
-              )}
+            {workspace === "mercado" ? (
+              <div className="ds-themed-view">
+                <MarketView
+                  accounts={snap.accounts}
+                  bridgePort={snap.bridgePort}
+                  settings={settings}
+                  onSettingsChange={setSettings}
+                  onToast={showToast}
+                />
+              </div>
+            ) : null}
 
-              {tab === "chat" && (
-                <div className="ds-themed-view">
-                  <ChatView
-                    accounts={snap.accounts}
-                    bridgePort={snap.bridgePort}
-                    onToast={showToast}
-                  />
-                </div>
-              )}
+            {workspace === "pvp" ? (
+              <div className="ds-themed-view">
+                <PvpView bridgePort={snap.bridgePort} onToast={showToast} />
+              </div>
+            ) : null}
 
-              {tab === "mercado" && (
-                <div className="ds-themed-view">
-                  <MarketView
-                    accounts={snap.accounts}
-                    bridgePort={snap.bridgePort}
-                    settings={settings}
-                    onSettingsChange={setSettings}
-                    onToast={showToast}
-                  />
-                </div>
-              )}
+            {workspace === "social" && socialSub === "lives" ? (
+              <div className="ds-themed-view">
+                <LivesView onToast={showToast} />
+              </div>
+            ) : null}
 
-              {tab === "pvp" && (
-                <div className="ds-themed-view">
-                  <PvpView bridgePort={snap.bridgePort} onToast={showToast} />
-                </div>
-              )}
+            {workspace === "social" && socialSub === "chat" ? (
+              <div className="ds-themed-view">
+                <ChatView
+                  accounts={snap.accounts}
+                  bridgePort={snap.bridgePort}
+                  onToast={showToast}
+                />
+              </div>
+            ) : null}
 
-              {tab === "lives" && (
-                <div className="ds-themed-view">
-                  <LivesView onToast={showToast} />
-                </div>
-              )}
+            {workspace === "sistema" ? (
+              <div className="ds-themed-view">
+                <SettingsView
+                  settings={settings}
+                  serverTimeMs={snap.serverTimeMs}
+                  onSettingsChange={setSettings}
+                  onToast={showToast}
+                />
+              </div>
+            ) : null}
+          </div>
+        </TabErrorBoundary>
+      </main>
 
-              {tab === "config" && (
-                <div className="ds-themed-view">
-                  <SettingsView
-                    settings={settings}
-                    serverTimeMs={snap.serverTimeMs}
-                    onSettingsChange={setSettings}
-                    onToast={showToast}
-                  />
-                </div>
-              )}
-            </div>
-          </TabErrorBoundary>
-        </main>
-      </div>
-
-      {/* Modern Pokédex Notification Toast */}
+      {/* Modern Floating Toast */}
       <DsToast message={toast} />
     </div>
   );

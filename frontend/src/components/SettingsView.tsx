@@ -396,24 +396,32 @@ export function SettingsView({
   };
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-5 max-w-5xl mx-auto">
+      {/* Quick Tip Banner */}
+      <div className="px-inset px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap text-xs text-[var(--ink-muted)]">
+        <span>
+          <strong className="text-[var(--ink)]">Dica:</strong> para ligar ou desligar automações (Auto-Hunt, Triagem PvP, Rotinas grátis) no dia a dia, use as chaves rápidas direto no{" "}
+          <strong className="text-[var(--ink)]">Dashboard</strong>. Aqui ficam as configurações de contas, tokens, proxies e alertas globais.
+        </span>
+      </div>
+
       {/* Accounts Section */}
       <section className="rounded-2xl bg-[#111525] border border-slate-800 p-5 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h2 className="text-lg font-semibold text-white">
+            <h2 className="text-base font-bold text-white">
               Contas PokéIdle ({accounts.length}/4)
             </h2>
-            <p className="text-xs text-slate-400">
-              Limite máximo de 4 contas conforme os Termos de Uso do PokéIdle.
+            <p className="text-xs text-slate-400 mt-0.5">
+              Limite máximo de 4 contas conforme os Termos de Uso do PokéIdle. Use o botão Editar para configurar recompra automática de poções e pokébolas.
             </p>
           </div>
           {accounts.length < 4 && (
             <button
               onClick={() => setShowAdd(!showAdd)}
-              className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5 transition"
+              className="ds-btn ds-btn-red ds-btn-sm"
             >
-              <Plus className="w-4 h-4" /> Adicionar Conta
+              <Plus className="w-3.5 h-3.5" /> Adicionar Conta
             </button>
           )}
         </div>

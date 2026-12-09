@@ -1,71 +1,357 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   POKEMNGR — C2 POKÉDEX RED EDITION (LIGHT) + C3 SMOKED CARBON (NIGHT)
-   Modern Industrial Neo-Handheld Design System
+   POKEMNGR — UNOVA HEX (GEN 5 B2W2) + BENTO DESIGN SYSTEM
+   Paletas disponíveis:
+   - unova    (Unova Cobalt — Gen 5 Black 2 / White 2 Clássico) [Padrão]
+   - cgear    (C-Gear Night — Escuro Cyber Unova)
+   - crimson  (Pokédex Crimson Hex — Vermelho & Grafite Clássico)
+   - cobalt   (Slate & Cobalto — Claro minimalista)
+   - noctalia (Tema externo sincronizado)
    ============================================================================ */
 
-:root {
-  color-scheme: light;
+/* 1. UNOVA COBALT (Gen 5 B2W2 Clássico — Default) */
+:root,
+[data-theme="unova"] {
+  color-scheme: dark;
   --font-ui: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* C2 — Pokédex Red Edition (Platinum Matte) */
-  --bg-canvas: #e9ecef;
-  --shell-bg: #e9ecef;
-  --shell-rail: #dfe3e8;
-  --panel-bg: #ffffff;
-  --panel-alt: #f4f6f8;
-  --panel-deep: #e2e6ec;
-  --stage-bg: #f1f5f9;
+  /* Unova Honeycomb Canvas */
+  --hex-bg-top: #1d9bf0;
+  --hex-bg-bot: #1573cc;
+  --hex-grid-opacity: 0.12;
+  --hex-bar-deep: #0b227a;
+  --hex-bar-mid: #1032a8;
+  --hex-bar-hi: #1b56e6;
+  --hex-bar-border: #07164f;
+  --hex-glow-out: #e6fbff;
+  --hex-glow-mid: #63e6ff;
+  --hex-active-grad: linear-gradient(180deg, #1b73ff 0%, #0d47d9 100%);
+  --hex-glass: rgba(8, 25, 86, 0.78);
+  --hex-glass-alt: rgba(6, 18, 66, 0.82);
+  --hex-glass-border: rgba(136, 224, 255, 0.36);
+  --hex-hp-track: #07123a;
+  --hex-text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.62);
 
-  /* Crisp Hardware Borders & Shadows */
-  --ink: #15181e;
-  --ink-muted: #556070;
-  --ink-subtle: #788496;
-  --border-dark: #1b1f26;
-  --border-mid: #cfd6df;
-  --border-soft: #dce2ea;
-  --hw-shadow: #cbd2da;
+  /* Semantic App Surfaces (used across Mercado, PvP, Mapa, Inventário, Sistema) */
+  --bg-canvas: #1573cc;
+  --shell-bg: #1573cc;
+  --shell-rail: rgba(8, 25, 86, 0.86);
+  --panel-bg: #0c226e;
+  --panel-alt: #081956;
+  --panel-deep: #133399;
+  --stage-bg: #091b5c;
 
-  /* Pokédex Hardware Accents */
-  --dex-red: #cf3026;
-  --dex-red-hi: #e2463b;
-  --dex-red-lo: #a92119;
-  --dex-red-soft: #fee2e2;
-  --dex-red-ink: #b91c1c;
+  --ink: #ffffff;
+  --ink-muted: #cfeaff;
+  --ink-subtle: #8fc8f8;
+  --border-dark: rgba(136, 224, 255, 0.45);
+  --border-mid: rgba(136, 224, 255, 0.28);
+  --border-soft: rgba(136, 224, 255, 0.16);
+  --hw-shadow: rgba(4, 18, 62, 0.42);
+  --bento-shadow: 0 8px 24px rgba(4, 22, 74, 0.34);
 
-  --dex-blue: #1d4ed8;
-  --dex-blue-hi: #3b82f6;
-  --dex-blue-lo: #1e40af;
+  --bento-anchor: #07174d;
+  --bento-anchor-2: #0c2473;
+  --bento-anchor-ink: #ffffff;
+  --bento-anchor-muted: #9dd4ff;
 
-  --dex-green: #16a34a;
-  --dex-green-hi: #22c55e;
-  --dex-green-lo: #15803d;
+  --bento-accent: #38e8ff;
+  --bento-accent-hi: #7ef2ff;
+  --bento-accent-lo: #0eb8d6;
+  --bento-accent-soft: rgba(56, 232, 255, 0.18);
+  --bento-accent-ink: #7ef2ff;
+  --bento-on-accent: #04254a;
 
-  --dex-amber: #d97706;
-  --dex-amber-hi: #f59e0b;
-  --dex-amber-lo: #b45309;
+  --dex-red: #1b73ff;
+  --dex-red-hi: #3894ff;
+  --dex-red-lo: #0d47d9;
+  --dex-red-soft: rgba(56, 232, 255, 0.2);
+  --dex-red-ink: #7ef2ff;
 
-  --dex-purple: #7c3aed;
+  --dex-blue: #1b73ff;
+  --dex-blue-hi: #3894ff;
+  --dex-blue-lo: #0d47d9;
+  --dex-green: #19c734;
+  --dex-green-hi: #62ff6e;
+  --dex-green-lo: #129928;
+  --dex-amber: #eab308;
+  --dex-amber-hi: #fde047;
+  --dex-amber-lo: #ca8a04;
+  --dex-purple: #a855f7;
 
-  /* Semantic Text Accents (High-contrast on Light) */
-  --ink-accent-sky: #1d4ed8;
-  --ink-accent-amber: #b45309;
-  --ink-accent-green: #15803d;
-  --ink-accent-fuchsia: #7e22ce;
-  --ink-accent-rose: #b91c1c;
-  --ink-accent-indigo: #4338ca;
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, 0.22);
+  --ok-ink: #86efac;
+  --warn: #facc15;
+  --warn-soft: rgba(250, 204, 21, 0.2);
+  --warn-ink: #fef08a;
+  --danger: #fb7185;
+  --danger-soft: rgba(244, 63, 94, 0.22);
+  --danger-ink: #fecdd3;
 
-  /* Active Highlight Row */
-  --row-active-bg: #fee2e2;
-  --row-active-border: #c72d23;
-  --row-active-ink: #991b1b;
+  --ink-accent-sky: #7ef2ff;
+  --ink-accent-amber: #fde047;
+  --ink-accent-green: #86efac;
+  --ink-accent-fuchsia: #f0abfc;
+  --ink-accent-rose: #fda4af;
+  --ink-accent-indigo: #bfdbfe;
+
+  --row-active-bg: rgba(27, 115, 255, 0.34);
+  --row-active-border: #63e6ff;
+  --row-active-ink: #ffffff;
 }
 
-/* C3 — Smoked Carbon (Dark Industrial Neo-Handheld) */
+/* 2. C-GEAR NIGHT (Escuro Cyber Unova — Ideal para sessões longas à noite) */
+[data-theme="cgear"],
+[data-theme="emerald"] {
+  color-scheme: dark;
+  --hex-bg-top: #0b1629;
+  --hex-bg-bot: #060d1a;
+  --hex-grid-opacity: 0.08;
+  --hex-bar-deep: #0e1c36;
+  --hex-bar-mid: #14284d;
+  --hex-bar-hi: #1b3a70;
+  --hex-bar-border: #1e3d70;
+  --hex-glow-out: #c8faff;
+  --hex-glow-mid: #22d3ee;
+  --hex-active-grad: linear-gradient(180deg, #0e4c80 0%, #0a2d57 100%);
+  --hex-glass: rgba(11, 22, 44, 0.88);
+  --hex-glass-alt: rgba(8, 16, 33, 0.9);
+  --hex-glass-border: rgba(56, 224, 255, 0.26);
+  --hex-hp-track: #050b18;
+  --hex-text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.72);
+
+  --bg-canvas: #070e1c;
+  --shell-bg: #070e1c;
+  --shell-rail: rgba(10, 20, 40, 0.92);
+  --panel-bg: #0f1c36;
+  --panel-alt: #0b152a;
+  --panel-deep: #16294d;
+  --stage-bg: #091224;
+
+  --ink: #f1f7ff;
+  --ink-muted: #a5c4e4;
+  --ink-subtle: #6c8eb3;
+  --border-dark: #25477d;
+  --border-mid: #1a335c;
+  --border-soft: #132544;
+  --hw-shadow: rgba(0, 0, 0, 0.45);
+  --bento-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+
+  --bento-anchor: #070f20;
+  --bento-anchor-2: #0d1a33;
+  --bento-anchor-ink: #f1f7ff;
+  --bento-anchor-muted: #8cb1d9;
+
+  --bento-accent: #22d3ee;
+  --bento-accent-hi: #67e8f9;
+  --bento-accent-lo: #0891b2;
+  --bento-accent-soft: rgba(34, 211, 238, 0.16);
+  --bento-accent-ink: #67e8f9;
+  --bento-on-accent: #052030;
+
+  --dex-red: #0ea5e9;
+  --dex-red-hi: #38bdf8;
+  --dex-red-lo: #0284c7;
+  --dex-red-soft: rgba(34, 211, 238, 0.16);
+  --dex-red-ink: #67e8f9;
+
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, 0.16);
+  --ok-ink: #4ade80;
+  --warn: #facc15;
+  --warn-soft: rgba(250, 204, 21, 0.15);
+  --warn-ink: #fde047;
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.16);
+  --danger-ink: #fda4af;
+
+  --ink-accent-sky: #67e8f9;
+  --ink-accent-amber: #fde047;
+  --ink-accent-green: #4ade80;
+  --ink-accent-fuchsia: #e879f9;
+  --ink-accent-rose: #fda4af;
+  --ink-accent-indigo: #93c5fd;
+
+  --row-active-bg: rgba(14, 76, 128, 0.42);
+  --row-active-border: #22d3ee;
+  --row-active-ink: #ecfeff;
+}
+
+/* 3. POKÉDEX CRIMSON HEX (Vermelho & Grafite Clássico) */
+[data-theme="crimson"],
 [data-theme="night"] {
   color-scheme: dark;
+  --hex-bg-top: #9e1c26;
+  --hex-bg-bot: #691019;
+  --hex-grid-opacity: 0.11;
+  --hex-bar-deep: #211017;
+  --hex-bar-mid: #361722;
+  --hex-bar-hi: #522030;
+  --hex-bar-border: #170a0f;
+  --hex-glow-out: #fff2e8;
+  --hex-glow-mid: #ff9c7a;
+  --hex-active-grad: linear-gradient(180deg, #d93842 0%, #9b1c26 100%);
+  --hex-glass: rgba(28, 13, 19, 0.84);
+  --hex-glass-alt: rgba(20, 9, 14, 0.88);
+  --hex-glass-border: rgba(255, 185, 165, 0.34);
+  --hex-hp-track: #12080c;
+  --hex-text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.65);
+
+  --bg-canvas: #691019;
+  --shell-bg: #691019;
+  --shell-rail: rgba(28, 13, 19, 0.9);
+  --panel-bg: #241118;
+  --panel-alt: #1a0c11;
+  --panel-deep: #381924;
+  --stage-bg: #1e0e14;
+
+  --ink: #ffffff;
+  --ink-muted: #ffd9d2;
+  --ink-subtle: #e5a39b;
+  --border-dark: rgba(255, 185, 165, 0.42);
+  --border-mid: rgba(255, 185, 165, 0.25);
+  --border-soft: rgba(255, 185, 165, 0.14);
+  --hw-shadow: rgba(24, 4, 8, 0.45);
+  --bento-shadow: 0 10px 26px rgba(24, 4, 8, 0.42);
+
+  --bento-anchor: #170a0f;
+  --bento-anchor-2: #29121a;
+  --bento-anchor-ink: #ffffff;
+  --bento-anchor-muted: #f2b4ac;
+
+  --bento-accent: #ffcf5c;
+  --bento-accent-hi: #ffe08a;
+  --bento-accent-lo: #e5a825;
+  --bento-accent-soft: rgba(255, 207, 92, 0.18);
+  --bento-accent-ink: #ffe08a;
+  --bento-on-accent: #381204;
+
+  --dex-red: #d93842;
+  --dex-red-hi: #ef4b55;
+  --dex-red-lo: #9b1c26;
+  --dex-red-soft: rgba(217, 56, 66, 0.22);
+  --dex-red-ink: #ffb3b8;
+
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, 0.2);
+  --ok-ink: #86efac;
+  --warn: #facc15;
+  --warn-soft: rgba(250, 204, 21, 0.2);
+  --warn-ink: #fef08a;
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.22);
+  --danger-ink: #fecdd3;
+
+  --ink-accent-sky: #93c5fd;
+  --ink-accent-amber: #ffe08a;
+  --ink-accent-green: #86efac;
+  --ink-accent-fuchsia: #f0abfc;
+  --ink-accent-rose: #fda4af;
+  --ink-accent-indigo: #c7d2fe;
+
+  --row-active-bg: rgba(217, 56, 66, 0.28);
+  --row-active-border: #ff9c7a;
+  --row-active-ink: #ffffff;
+}
+
+/* 4. SLATE & COBALTO (Claro limpo para o dia) */
+[data-theme="cobalt"] {
+  color-scheme: light;
+  --hex-bg-top: #eaf1fb;
+  --hex-bg-bot: #dce7f7;
+  --hex-grid-opacity: 0.06;
+  --hex-bar-deep: #ffffff;
+  --hex-bar-mid: #f1f5fb;
+  --hex-bar-hi: #e2ecf9;
+  --hex-bar-border: #94a3b8;
+  --hex-glow-out: #2563eb;
+  --hex-glow-mid: #38bdf8;
+  --hex-active-grad: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  --hex-glass: rgba(255, 255, 255, 0.92);
+  --hex-glass-alt: rgba(244, 248, 253, 0.95);
+  --hex-glass-border: #cbd5e1;
+  --hex-hp-track: #0f172a;
+  --hex-text-shadow: none;
+
+  --bg-canvas: #eaf1fb;
+  --shell-bg: #eaf1fb;
+  --shell-rail: rgba(255, 255, 255, 0.92);
+  --panel-bg: #ffffff;
+  --panel-alt: #f5f8fd;
+  --panel-deep: #e6eef9;
+  --stage-bg: #f1f6fd;
+
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --ink-subtle: #64748b;
+  --border-dark: #94a3b8;
+  --border-mid: #cbd5e1;
+  --border-soft: #e2e8f0;
+  --hw-shadow: rgba(15, 23, 42, 0.08);
+  --bento-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+
+  --bento-anchor: #0f172a;
+  --bento-anchor-2: #1e293b;
+  --bento-anchor-ink: #f8fafc;
+  --bento-anchor-muted: #94a3b8;
+
+  --bento-accent: #2563eb;
+  --bento-accent-hi: #3b82f6;
+  --bento-accent-lo: #1d4ed8;
+  --bento-accent-soft: #eff6ff;
+  --bento-accent-ink: #1d4ed8;
+  --bento-on-accent: #ffffff;
+
+  --dex-red: #2563eb;
+  --dex-red-hi: #3b82f6;
+  --dex-red-lo: #1d4ed8;
+  --dex-red-soft: rgba(37, 99, 235, 0.14);
+  --dex-red-ink: #1d4ed8;
+
+  --ok: #10b981;
+  --ok-soft: #ecfdf5;
+  --ok-ink: #047857;
+  --warn: #f59e0b;
+  --warn-soft: #fffbeb;
+  --warn-ink: #b45309;
+  --danger: #e11d48;
+  --danger-soft: #fff1f2;
+  --danger-ink: #be123c;
+
+  --ink-accent-sky: #1d4ed8;
+  --ink-accent-amber: #b45309;
+  --ink-accent-green: #047857;
+  --ink-accent-fuchsia: #7e22ce;
+  --ink-accent-rose: #be123c;
+  --ink-accent-indigo: #4338ca;
+
+  --row-active-bg: #eff6ff;
+  --row-active-border: #2563eb;
+  --row-active-ink: #1d4ed8;
+}
+
+/* 5. NOCTALIA SYNCED THEME */
+[data-theme="noctalia"] {
+  color-scheme: dark;
+  --hex-bg-top: var(--bg-canvas, #121419);
+  --hex-bg-bot: var(--shell-bg, #0d0f14);
+  --hex-grid-opacity: 0.06;
+  --hex-bar-deep: var(--panel-bg, #1a1e26);
+  --hex-bar-mid: var(--panel-deep, #222733);
+  --hex-bar-hi: var(--panel-deep, #283040);
+  --hex-bar-border: var(--border-dark, #303746);
+  --hex-glow-out: #ffffff;
+  --hex-glow-mid: var(--dex-red, #38e8ff);
+  --hex-active-grad: linear-gradient(180deg, var(--dex-red-hi, #3b82f6) 0%, var(--dex-red, #2563eb) 100%);
+  --hex-glass: var(--panel-bg, #1a1e26);
+  --hex-glass-alt: var(--panel-alt, #13161d);
+  --hex-glass-border: var(--border-mid, #29303d);
+  --hex-hp-track: #090b10;
+  --hex-text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+
   --bg-canvas: #121419;
   --shell-bg: #121419;
   --shell-rail: #161920;
@@ -73,31 +359,39 @@
   --panel-alt: #13161d;
   --panel-deep: #222733;
   --stage-bg: #12151c;
-
   --ink: #f1f5f9;
   --ink-muted: #94a3b8;
   --ink-subtle: #64748b;
   --border-dark: #303746;
   --border-mid: #29303d;
   --border-soft: #242a36;
-  --hw-shadow: #090b0f;
+  --hw-shadow: rgba(0, 0, 0, 0.35);
+  --bento-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+  --bento-anchor: #0c0e13;
+  --bento-anchor-2: #141820;
+  --bento-anchor-ink: #f8fafc;
+  --bento-anchor-muted: #94a3b8;
+  --bento-accent: var(--dex-red, #e5484d);
+  --bento-accent-hi: var(--dex-red-hi, #f25f64);
+  --bento-accent-lo: var(--dex-red-lo, #c93338);
+  --bento-accent-soft: var(--dex-red-soft, rgba(229, 72, 77, 0.16));
+  --bento-accent-ink: var(--dex-red-ink, #ff8a8e);
+  --bento-on-accent: var(--dex-on-accent, #ffffff);
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, 0.15);
+  --ok-ink: #4ade80;
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.15);
+  --warn-ink: #fbbf24;
+  --danger: #f43f5e;
+  --danger-soft: rgba(244, 63, 94, 0.15);
+  --danger-ink: #fda4af;
+}
 
-  --dex-red: #dc382c;
-  --dex-red-hi: #ef4444;
-  --dex-red-lo: #b91c1c;
-  --dex-red-soft: rgba(239, 68, 68, 0.16);
-  --dex-red-ink: #fca5a5;
-
-  --ink-accent-sky: #38bdf8;
-  --ink-accent-amber: #fbbf24;
-  --ink-accent-green: #34d399;
-  --ink-accent-fuchsia: #e879f9;
-  --ink-accent-rose: #fb7185;
-  --ink-accent-indigo: #a5b4fc;
-
-  --row-active-bg: #2a1c1e;
-  --row-active-border: #ef4444;
-  --row-active-ink: #fecaca;
+[data-theme="noctalia"][data-appearance="light"] {
+  color-scheme: light;
+  --hex-text-shadow: none;
+  --bento-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
 }
 
 @layer base {
@@ -112,20 +406,29 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--bento-accent);
+    outline-offset: 2px;
+  }
+
   ::-webkit-scrollbar {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--shell-bg);
+    background: var(--hex-bar-deep);
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--border-mid);
-    border: 2px solid var(--shell-bg);
+    background: var(--border-dark);
+    border: 2px solid var(--hex-bar-deep);
     border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--dex-red);
+    background: var(--bento-accent);
   }
 }
 
@@ -144,47 +447,371 @@
   font-family: var(--font-ui);
 }
 
+.ds-text {
+  text-shadow: var(--hex-text-shadow);
+}
+
 /* ============================================================================
-   ANIMATIONS — CRISP NEO-HANDHELD MOTION
+   UNOVA HEXAGONAL CANVAS & GEN 5 B2W2 GEOMETRY PRIMITIVES
+   ============================================================================ */
+.unova-canvas {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 L56 16.17 L56 48.5 L28 64.67 L0 48.5 L0 16.17 Z M28 64.67 L56 80.83 L56 97 M28 64.67 L0 80.83 L0 97 M28 0 L28 -16' fill='none' stroke='%23ffffff' stroke-opacity='0.12' stroke-width='1.5'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, var(--hex-bg-top) 0%, var(--hex-bg-bot) 100%);
+}
+
+[data-theme="cobalt"] .unova-canvas {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 L56 16.17 L56 48.5 L28 64.67 L0 48.5 L0 16.17 Z M28 64.67 L56 80.83 L56 97 M28 64.67 L0 80.83 L0 97 M28 0 L28 -16' fill='none' stroke='%232563eb' stroke-opacity='0.08' stroke-width='1.5'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, var(--hex-bg-top) 0%, var(--hex-bg-bot) 100%);
+}
+
+.unova-topbar {
+  background: var(--hex-glass);
+  border-bottom: 1.5px solid var(--hex-glass-border);
+  backdrop-filter: blur(8px);
+}
+
+.unova-subbar {
+  background: var(--hex-glass-alt);
+  border-bottom: 1px solid var(--border-mid);
+  backdrop-filter: blur(6px);
+}
+
+/* Brand Hex Mark */
+.unova-brand-hex {
+  width: 30px;
+  height: 26px;
+  padding: 2px;
+  background: linear-gradient(180deg, var(--hex-glow-out) 0%, var(--hex-glow-mid) 100%);
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.unova-brand-hex > span {
+  width: 100%;
+  height: 100%;
+  background: var(--hex-bar-deep);
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 12px;
+  color: var(--bento-accent);
+}
+
+/* Chamfered Nav Chip */
+.hex-nav-chip {
+  border: 0;
+  padding: 2px;
+  cursor: pointer;
+  background: var(--hex-bar-border);
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
+  transition: transform 90ms ease;
+}
+.hex-nav-chip:hover {
+  transform: translateY(-1px);
+  background: var(--hex-glow-mid);
+}
+.hex-nav-chip > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--hex-bar-deep);
+  color: var(--ink-muted);
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%);
+  white-space: nowrap;
+}
+.hex-nav-chip.is-active {
+  background: linear-gradient(180deg, var(--hex-glow-out) 0%, var(--hex-glow-mid) 100%);
+}
+.hex-nav-chip.is-active > span {
+  background: var(--hex-active-grad);
+  color: #ffffff;
+}
+
+/* Chamfered Header Title Cap (like "BAG" / "AUTOMAÇÕES" / "EQUIPE ATIVA") */
+.hex-title-cap {
+  flex: 1;
+  min-width: 0;
+  padding: 2px;
+  background: var(--hex-bar-border);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+}
+.hex-title-in {
+  background: var(--hex-bar-deep);
+  padding: 6px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink);
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+}
+
+/* Flanking Hex Icon Button (like clock / refresh next to BAG) */
+.hex-icon-btn {
+  width: 42px;
+  height: 34px;
+  border: 0;
+  padding: 2px;
+  cursor: pointer;
+  background: var(--hex-bar-border);
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  flex-shrink: 0;
+  transition: transform 90ms ease, background 120ms ease;
+}
+.hex-icon-btn:hover:not(:disabled) {
+  transform: scale(1.06);
+  background: var(--hex-glow-mid);
+}
+.hex-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.hex-icon-btn > span {
+  width: 100%;
+  height: 100%;
+  background: var(--hex-bar-mid);
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  display: grid;
+  place-items: center;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* Chamfered Account Selector Card */
+.hex-acc-wrap {
+  border: 0;
+  padding: 2.5px;
+  cursor: pointer;
+  text-align: left;
+  background: var(--hex-bar-border);
+  clip-path: polygon(15px 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 15px 100%, 0 50%);
+  transition: transform 100ms ease;
+}
+.hex-acc-wrap:hover {
+  transform: translateY(-1px);
+  background: var(--hex-glow-mid);
+}
+.hex-acc-wrap.is-selected {
+  background: linear-gradient(180deg, var(--hex-glow-out) 0%, var(--hex-glow-mid) 100%);
+}
+.hex-acc-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 18px;
+  background: var(--hex-bar-deep);
+  clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%);
+}
+.hex-acc-wrap.is-selected .hex-acc-inner {
+  background: var(--hex-active-grad);
+  color: #ffffff;
+}
+
+/* Interlocking Gen 5 Party Row (Hex Sprite + Attached Chamfered HP Bar) */
+.hex-party-row {
+  display: flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+  transition: transform 90ms ease;
+}
+.hex-party-row:not(:disabled):hover {
+  transform: translateX(2px);
+}
+.hex-pk-cell-outer {
+  width: 62px;
+  height: 54px;
+  padding: 2.5px;
+  background: var(--hex-bar-border);
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  flex-shrink: 0;
+  z-index: 2;
+}
+.hex-party-row.is-active .hex-pk-cell-outer {
+  background: linear-gradient(180deg, var(--hex-glow-out) 0%, var(--hex-glow-mid) 100%);
+}
+.hex-pk-cell-inner {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, var(--hex-bar-hi) 0%, var(--hex-bar-deep) 100%);
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.hex-pk-bar-outer {
+  flex: 1;
+  min-width: 0;
+  margin-left: -14px;
+  padding: 2px 2px 2px 0;
+  background: var(--hex-bar-border);
+  clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%);
+}
+.hex-party-row.is-active .hex-pk-bar-outer {
+  background: linear-gradient(180deg, var(--hex-glow-out) 0%, var(--hex-glow-mid) 100%);
+}
+.hex-pk-bar-inner {
+  background: linear-gradient(180deg, var(--hex-bar-mid) 0%, var(--hex-bar-deep) 100%);
+  padding: 6px 18px 7px 22px;
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.hex-party-row.is-active .hex-pk-bar-inner {
+  background: var(--hex-active-grad);
+  color: #ffffff;
+}
+
+/* Classic Gen 5 Beveled HP Track */
+.hex-hp-track {
+  flex: 1;
+  height: 9px;
+  background: var(--hex-hp-track);
+  border: 1.5px solid #040a1f;
+  border-radius: 3px;
+  overflow: hidden;
+  padding: 1px;
+}
+.hex-hp-fill {
+  height: 100%;
+  border-radius: 1.5px;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hex-hp-high { background: linear-gradient(180deg, #62ff6e 0%, #19c734 100%); }
+.hex-hp-mid  { background: linear-gradient(180deg, #ffe55e 0%, #eab308 100%); }
+.hex-hp-low  { background: linear-gradient(180deg, #ff6b6b 0%, #dc2626 100%); }
+
+/* Bag-Style Luminous Chamfered Automation Bar */
+.hex-bag-item {
+  border: 0;
+  padding: 2.5px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  background: var(--hex-bar-border);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+  transition: transform 90ms ease;
+}
+.hex-bag-item:hover:not(:disabled) {
+  transform: translateX(2px);
+}
+.hex-bag-item:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.hex-bag-item[aria-pressed="true"] {
+  background: linear-gradient(180deg, var(--hex-glow-out) 0%, var(--hex-glow-mid) 100%);
+}
+.hex-bag-item-in {
+  background: linear-gradient(180deg, var(--hex-bar-mid) 0%, var(--hex-bar-deep) 100%);
+  padding: 8px 18px;
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hex-bag-item[aria-pressed="true"] .hex-bag-item-in {
+  background: var(--hex-active-grad);
+  color: #ffffff;
+}
+
+/* Bottom Hex Command Dock Buttons */
+.hex-dock-btn {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  padding: 2px;
+  cursor: pointer;
+  background: var(--hex-bar-border);
+  clip-path: polygon(18% 0%, 82% 0%, 100% 50%, 82% 100%, 18% 100%, 0% 50%);
+  transition: transform 90ms ease;
+}
+.hex-dock-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: var(--hex-glow-mid);
+}
+.hex-dock-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.hex-dock-btn.is-hot {
+  background: linear-gradient(180deg, var(--hex-glow-out) 0%, var(--hex-glow-mid) 100%);
+}
+.hex-dock-btn > span {
+  width: 100%;
+  height: 100%;
+  background: var(--hex-bar-deep);
+  clip-path: polygon(18% 0%, 82% 0%, 100% 50%, 82% 100%, 18% 100%, 0% 50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.hex-dock-btn.is-hot > span {
+  background: var(--hex-active-grad);
+  color: #ffffff;
+}
+
+/* Unova Frosted Glass Panel (KPIs, Sparkline, Wallet) */
+.unova-panel {
+  background: var(--hex-glass);
+  border: 1.5px solid var(--hex-glass-border);
+  border-radius: 13px;
+  backdrop-filter: blur(4px);
+  box-shadow: var(--bento-shadow);
+}
+
+/* Light mode text safety inside active blue bars */
+[data-theme="cobalt"] .hex-acc-wrap.is-selected .hex-acc-inner .text-\[var\(--ink-muted\)\],
+[data-theme="cobalt"] .hex-party-row.is-active .hex-pk-bar-inner .text-\[var\(--ink-muted\)\],
+[data-theme="cobalt"] .hex-bag-item[aria-pressed="true"] .hex-bag-item-in .text-\[var\(--ink-muted\)\] {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* ============================================================================
+   ANIMATIONS — SUBTLE MODERN MOTION
    ============================================================================ */
 @keyframes dsTabEnter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes dsCardPop {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes dsSpriteIdle {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
-
-@keyframes dsBallWobble {
-  0%   { transform: rotate(0deg); }
-  25%  { transform: rotate(-12deg); }
-  55%  { transform: rotate(10deg); }
-  80%  { transform: rotate(-5deg); }
-  100% { transform: rotate(0deg); }
+  50% { transform: translateY(-2px); }
 }
 
 @keyframes dsShinyGlint {
   0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.9; }
-  50% { transform: scale(1.18) rotate(10deg); opacity: 1; }
+  50% { transform: scale(1.14) rotate(8deg); opacity: 1; }
 }
 
 @keyframes dsLedPulse {
@@ -192,91 +819,69 @@
   50% { box-shadow: 0 0 0 4px rgba(34, 197, 94, 0); }
 }
 
-@keyframes dsLensGlow {
-  0%, 100% { box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.7), 0 0 0 0 rgba(56, 189, 248, 0.45); }
-  50% { box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.85), 0 0 10px 1px rgba(56, 189, 248, 0.55); }
-}
-
-.animate-ds-tab {
-  animation: dsTabEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-ds-card {
-  animation: dsCardPop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-ds-idle {
-  animation: dsSpriteIdle 2.5s ease-in-out infinite;
-}
-
-.animate-ds-shiny {
-  animation: dsShinyGlint 1.8s ease-in-out infinite;
-}
-
-.animate-ds-led {
-  animation: dsLedPulse 2.2s ease-in-out infinite;
-}
-
-.group:hover .group-hover-wobble {
-  animation: dsBallWobble 0.42s ease-in-out;
-}
+.animate-ds-tab { animation: dsTabEnter 0.16s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-ds-card { animation: dsCardPop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-ds-idle { animation: dsSpriteIdle 2.6s ease-in-out infinite; }
+.animate-ds-shiny { animation: dsShinyGlint 1.8s ease-in-out infinite; }
+.animate-ds-led { animation: dsLedPulse 2.2s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-ds-tab,
   .animate-ds-card,
   .animate-ds-idle,
   .animate-ds-shiny,
-  .animate-ds-led,
-  .group:hover .group-hover-wobble {
+  .animate-ds-led {
     animation: none !important;
   }
 }
 
 /* ============================================================================
-   HARDWARE SURFACES, KEYCAPS, RIBBONS, BARS & BADGES
+   SHARED SURFACES, INPUTS, BUTTONS & BARS (ALL WORKSPACES)
    ============================================================================ */
-.px-box {
-  background: var(--panel-bg);
-  border: 1.5px solid var(--border-dark);
-  border-radius: 12px;
-  box-shadow: 0 3px 0 var(--hw-shadow);
+.px-box,
+.bento-card {
+  background: var(--hex-glass);
+  border: 1.5px solid var(--hex-glass-border);
+  border-radius: 14px;
+  box-shadow: var(--bento-shadow);
+  backdrop-filter: blur(4px);
 }
 
 .px-inset {
   background: var(--panel-alt);
   border: 1px solid var(--border-mid);
-  border-radius: 9px;
+  border-radius: 10px;
 }
 
 .px-stage {
   background: var(--stage-bg);
-  border: 1.5px solid var(--border-dark);
-  border-radius: 10px;
+  border: 1px solid var(--border-mid);
+  border-radius: 12px;
 }
 
 .ds-input {
   -webkit-appearance: none;
   appearance: none;
-  background-color: var(--panel-bg);
+  background-color: var(--panel-alt);
   color: var(--ink);
-  border: 1.5px solid var(--border-dark);
-  border-radius: 8px;
-  transition: box-shadow 0.12s ease, border-color 0.12s ease;
+  border: 1px solid var(--border-dark);
+  border-radius: 9px;
+  transition: box-shadow 0.14s ease, border-color 0.14s ease;
 }
 .ds-input:focus {
   outline: none;
-  border-color: var(--dex-red);
-  box-shadow: 0 0 0 3px var(--dex-red-soft, rgba(207, 48, 38, 0.18));
+  border-color: var(--bento-accent);
+  box-shadow: 0 0 0 3px var(--bento-accent-soft);
 }
 
-/* Native form controls (prevents WebKitGTK light widget chrome on Linux) */
+/* Native form controls */
 select {
   -webkit-appearance: none;
   appearance: none;
-  background-color: var(--panel-bg);
+  background-color: var(--panel-alt);
   color: var(--ink);
-  border: 1.5px solid var(--border-dark);
-  border-radius: 8px;
+  border: 1px solid var(--border-dark);
+  border-radius: 9px;
   padding-right: 2rem;
   background-image:
     linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%),
@@ -294,7 +899,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 textarea {
   -webkit-appearance: none;
   appearance: none;
-  background-color: var(--panel-bg);
+  background-color: var(--panel-alt);
   color: var(--ink);
 }
 input::placeholder,
@@ -305,27 +910,15 @@ textarea::placeholder {
 input[type="checkbox"],
 input[type="radio"],
 input[type="range"] {
-  accent-color: var(--dex-red);
-}
-
-/* Pokédex Camera Lens + RGB Mini LEDs */
-.pokedex-lens {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2.5px solid #ffffff;
-  outline: 2px solid #1b1f26;
-  background: radial-gradient(circle at 34% 32%, #bae6fd 0%, #38bdf8 34%, #0284c7 76%, #0369a1 100%);
-  animation: dsLensGlow 3.6s ease-in-out infinite;
-  flex-shrink: 0;
+  accent-color: var(--bento-accent);
 }
 
 .mini-ball {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  border: 1.5px solid #1b1f26;
-  background: linear-gradient(180deg, #e04338 0 46%, #1b1f26 46% 54%, #ffffff 54% 100%);
+  border: 1.5px solid var(--hex-bar-border);
+  background: linear-gradient(180deg, #ef4444 0 46%, #111827 46% 54%, #ffffff 54% 100%);
   position: relative;
   display: inline-block;
   flex-shrink: 0;
@@ -333,111 +926,77 @@ input[type="range"] {
 .mini-ball::after {
   content: "";
   position: absolute;
-  width: 4.5px;
-  height: 4.5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   background: #ffffff;
-  border: 1.5px solid #1b1f26;
+  border: 1px solid #111827;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
 }
 
-/* Tactile Industrial Hardware Buttons */
+/* Clean Buttons */
 .ds-btn {
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
   color: #ffffff;
-  border: 1.5px solid var(--border-dark);
-  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9px;
   padding: 7px 13px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  box-shadow: 0 2px 0 var(--border-dark);
-  transition: transform 0.08s ease, filter 0.12s ease, box-shadow 0.08s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, filter 0.14s ease, transform 0.08s ease;
   user-select: none;
 }
-.ds-btn:hover:not(:disabled) {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-  box-shadow: 0 3px 0 var(--border-dark);
-}
-.ds-btn:active:not(:disabled) {
-  transform: translateY(1.5px);
-  box-shadow: 0 0 0 var(--border-dark);
-}
-.ds-btn:disabled {
-  opacity: 0.56;
-  cursor: not-allowed;
-  box-shadow: none;
-}
+.ds-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.ds-btn:active:not(:disabled) { transform: translateY(1px); }
+.ds-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.ds-btn-red {
-  background: linear-gradient(180deg, var(--dex-red-hi) 0%, var(--dex-red) 100%);
-  color: #ffffff;
-}
-.ds-btn-blue {
-  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
-  color: #ffffff;
-}
-.ds-btn-green {
-  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
-  color: #ffffff;
-}
-.ds-btn-orange {
-  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-  color: #ffffff;
-}
-.ds-btn-cyan {
-  background: linear-gradient(180deg, #06b6d4 0%, #0891b2 100%);
-  color: #ffffff;
-}
+.ds-btn-red    { background: linear-gradient(180deg, #ef4444 0%, #c81e2b 100%); color: #ffffff; }
+.ds-btn-blue   { background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: #ffffff; }
+.ds-btn-green  { background: linear-gradient(180deg, #22c55e 0%, #15803d 100%); color: #ffffff; }
+.ds-btn-orange { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); color: #ffffff; }
+.ds-btn-cyan   { background: linear-gradient(180deg, #06b6d4 0%, #0e7490 100%); color: #ffffff; }
 .ds-btn-slate {
   background: var(--panel-bg);
   color: var(--ink);
-  box-shadow: 0 2px 0 var(--hw-shadow);
+  border-color: var(--border-dark);
 }
 .ds-btn-slate:hover:not(:disabled) {
-  background: var(--panel-alt);
+  background: var(--panel-deep);
   filter: none;
-  box-shadow: 0 3px 0 var(--hw-shadow);
 }
 .ds-btn-sm {
   font-size: 11px;
   padding: 5px 10px;
-  border-radius: 7px;
+  border-radius: 8px;
 }
 
-/* Accessible Headless UI Tab Button (Light & Carbon Dark safe) */
 .ds-tab-btn {
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
   padding: 6px 12px;
-  border-radius: 8px;
-  border: 1.5px solid var(--border-dark);
+  border-radius: 9px;
+  border: 1px solid var(--border-mid);
   background: var(--panel-bg);
-  color: var(--ink);
-  box-shadow: 0 2px 0 var(--hw-shadow);
+  color: var(--ink-muted);
   cursor: pointer;
-  transition: transform 0.08s ease, background-color 0.12s ease, color 0.12s ease;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
-.ds-tab-btn:hover {
-  background: var(--panel-alt);
-}
+.ds-tab-btn:hover { background: var(--panel-deep); color: var(--ink); }
 .ds-tab-btn[data-selected] {
-  background: linear-gradient(180deg, var(--dex-red-hi) 0%, var(--dex-red) 100%);
+  background: var(--hex-active-grad);
   color: #ffffff;
-  border-color: #1b1f26;
-  box-shadow: 0 2px 0 #1b1f26;
+  border-color: var(--hex-glow-mid);
 }
 
-/* Header Bezel Ribbons */
 .ds-ribbon {
   display: flex;
   align-items: center;
@@ -445,18 +1004,21 @@ input[type="range"] {
   gap: 10px;
   flex-wrap: wrap;
   padding: 10px 14px;
-  border: 1.5px solid var(--border-dark);
-  border-radius: 12px;
-  color: #ffffff;
-  box-shadow: 0 3px 0 var(--hw-shadow);
+  border: 1.5px solid var(--hex-glass-border);
+  border-radius: 13px;
+  background: var(--hex-glass);
+  color: var(--ink);
+  box-shadow: var(--bento-shadow);
 }
-.ds-ribbon-red    { background: linear-gradient(180deg, #e04338 0%, #c72d23 100%); }
-.ds-ribbon-orange { background: linear-gradient(180deg, #e04338 0%, #c72d23 100%); }
-.ds-ribbon-green  { background: linear-gradient(180deg, #1e2430 0%, #151922 100%); }
-.ds-ribbon-blue   { background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); }
-.ds-ribbon-purple { background: linear-gradient(180deg, #7c3aed 0%, #6d28d9 100%); }
-.ds-ribbon-slate  { background: linear-gradient(180deg, #262c38 0%, #1b1f28 100%); }
-
+.ds-ribbon-red,
+.ds-ribbon-orange,
+.ds-ribbon-green,
+.ds-ribbon-blue,
+.ds-ribbon-purple,
+.ds-ribbon-slate {
+  background: var(--hex-glass);
+  color: var(--ink);
+}
 .ds-ribbon-pill {
   display: inline-flex;
   align-items: center;
@@ -464,10 +1026,9 @@ input[type="range"] {
   font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
-/* Crisp Modern Industrial Type Badges */
+/* Type Badges */
 .type-badge {
   display: inline-flex;
   align-items: center;
@@ -475,13 +1036,12 @@ input[type="range"] {
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: #ffffff;
   padding: 2px 7px;
-  border-radius: 5px;
-  border: 1px solid rgba(0, 0, 0, 0.25);
-  line-height: 1.2;
+  border-radius: 6px;
+  line-height: 1.25;
 }
 .t-FIGHTING, .t-FIGHT  { background: #c53028; }
 .t-FIRE                { background: #ea580c; }
@@ -502,124 +1062,86 @@ input[type="range"] {
 .t-DARK                { background: #3f3f46; }
 .t-FAIRY               { background: #ec4899; }
 
-/* Sleek Industrial HP / EXP Bars */
+/* Progress Bars */
 .ds-bar-track {
-  height: 8px;
-  background: var(--panel-deep);
-  border: 1px solid var(--border-mid);
-  border-radius: 4px;
+  height: 7px;
+  background: var(--hex-hp-track);
+  border-radius: 999px;
   overflow: hidden;
 }
-.ds-bar-inner {
-  height: 100%;
-  width: 100%;
-  position: relative;
-}
-.ds-bar-fill {
-  height: 100%;
-  border-radius: 3px;
-  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.fill-hp-high { background: linear-gradient(90deg, #16a34a, #22c55e); }
-.fill-hp-mid  { background: linear-gradient(90deg, #d97706, #f59e0b); }
-.fill-hp-low  { background: linear-gradient(90deg, #dc2626, #ef4444); }
-.fill-exp     { background: linear-gradient(90deg, #2563eb, #38bdf8); }
-.fill-gold    { background: linear-gradient(90deg, #d97706, #facc15); }
+.ds-bar-inner { height: 100%; width: 100%; position: relative; }
+.ds-bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+.fill-hp-high { background: linear-gradient(90deg, #19c734, #62ff6e); }
+.fill-hp-mid  { background: linear-gradient(90deg, #eab308, #ffe55e); }
+.fill-hp-low  { background: linear-gradient(90deg, #dc2626, #ff6b6b); }
+.fill-exp     { background: linear-gradient(90deg, #2563eb, #38e8ff); }
+.fill-gold    { background: linear-gradient(90deg, #d97706, #fde047); }
 
-/* Hardware Trainer Account Card (C2 / C3) */
 .hw-card {
-  background: var(--panel-bg);
-  border: 1.5px solid var(--border-dark);
-  border-radius: 12px;
-  box-shadow: 0 3px 0 var(--hw-shadow);
+  background: var(--hex-glass);
+  border: 1.5px solid var(--hex-glass-border);
+  border-radius: 14px;
+  box-shadow: var(--bento-shadow);
   overflow: hidden;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-.hw-card:hover {
-  transform: translateY(-1.5px);
-  box-shadow: 0 5px 0 var(--hw-shadow);
 }
 
 .equip-keycap {
   background: var(--panel-alt);
-  border: 1.5px solid var(--border-dark);
-  border-radius: 8px;
-  box-shadow: 0 2px 0 var(--hw-shadow);
-  transition: transform 0.08s ease, background-color 0.12s ease;
+  border: 1px solid var(--border-mid);
+  border-radius: 10px;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 .equip-keycap:hover:not(:disabled) {
-  background: var(--panel-bg);
-  transform: translateY(-1px);
-}
-.equip-keycap:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: none;
+  background: var(--panel-deep);
+  border-color: var(--hex-glow-mid);
 }
 
-/* Pokédex Hunt List Row */
 .dex-row {
   background: var(--panel-alt);
   border: 1px solid var(--border-mid);
-  border-radius: 9px;
-  transition: transform 0.1s ease, border-color 0.1s ease, background-color 0.1s ease;
+  border-radius: 11px;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
 }
-.dex-row:hover {
-  border-color: var(--border-dark);
-  transform: translateX(2px);
-}
+.dex-row:hover { border-color: var(--hex-glow-mid); }
 .dex-row-active {
   background: var(--row-active-bg) !important;
   border: 1.5px solid var(--row-active-border) !important;
-  box-shadow: 0 2px 0 var(--hw-shadow);
 }
 
-/* Skills Summary Tabs */
 .skills-tab {
   font-family: var(--font-ui);
   font-size: 12px;
   font-weight: 700;
-  padding: 6px 12px;
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  padding: 5px 11px;
+  border: 1px solid var(--border-mid);
   border-radius: 8px;
-  background: rgba(15, 20, 28, 0.25);
-  color: rgba(255, 255, 255, 0.85);
+  background: var(--panel-alt);
+  color: var(--ink-muted);
   cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
 }
-.skills-tab:hover {
-  background: rgba(15, 20, 28, 0.42);
-  color: #ffffff;
-}
+.skills-tab:hover { color: var(--ink); border-color: var(--hex-glow-mid); }
 .skills-tab[data-selected],
 .skills-tab.active {
-  background: #ffffff;
-  color: #b91c1c;
-  border-color: #1b1f26;
-  box-shadow: 0 2px 0 rgba(20, 24, 30, 0.25);
+  background: var(--hex-active-grad);
+  color: #ffffff;
+  border-color: var(--hex-glow-mid);
 }
 
-/* Sidebar */
-.ds-sidebar {
-  background: var(--shell-rail);
-  border-right: 1.5px solid var(--border-dark);
-}
-
-/* Modern Pokédex Alert Toast */
 .poke-toast {
-  background: var(--panel-bg);
+  background: var(--hex-bar-deep);
   color: var(--ink);
-  border: 1.5px solid var(--border-dark);
-  border-left: 5px solid var(--dex-red);
-  border-radius: 10px;
+  border: 1.5px solid var(--hex-glow-mid);
+  border-left: 4px solid var(--bento-accent);
+  border-radius: 12px;
   padding: 11px 16px;
   font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: 0 10px 24px rgba(15, 20, 28, 0.24), 0 3px 0 var(--hw-shadow);
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: 0 12px 28px rgba(4, 14, 48, 0.45);
 }
 
 /* ============================================================================
-   SEAMLESS C2 / C3 SKIN FOR EXTENDED VIEWS (Market, PvP, Pass, Lives, Chat, Config)
+   UNIFIED UNOVA HEX SKIN FOR EXTENDED VIEWS (Market, PvP, Pass, Lives, Chat, Config)
    ============================================================================ */
 .ds-themed-view .bg-\[\#111525\],
 .ds-themed-view .bg-\[\#111525\]\/90,
@@ -627,10 +1149,12 @@ input[type="range"] {
 .ds-themed-view .bg-\[\#151a2e\],
 .ds-themed-view .bg-\[\#161b30\],
 .ds-themed-view .bg-\[\#0d1224\] {
-  background-color: var(--panel-bg) !important;
-  border-color: var(--border-dark) !important;
+  background-color: var(--hex-glass) !important;
+  border-color: var(--hex-glass-border) !important;
   border-width: 1.5px !important;
-  box-shadow: 0 3px 0 var(--hw-shadow);
+  border-radius: 14px;
+  box-shadow: var(--bento-shadow);
+  backdrop-filter: blur(4px);
 }
 
 .ds-themed-view .bg-\[\#0b0e1b\],
@@ -695,25 +1219,11 @@ input[type="range"] {
 .ds-themed-view .ds-btn-cyan,
 .ds-themed-view .ds-tab-btn[data-selected] {
   color: #ffffff !important;
-  border: 1.5px solid var(--border-dark) !important;
-  box-shadow: 0 2px 0 var(--border-dark);
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
 }
-.ds-themed-view button.bg-indigo-500:hover,
-.ds-themed-view button.bg-emerald-500:hover,
-.ds-themed-view button.bg-amber-500:hover,
-.ds-themed-view button.bg-rose-500:hover {
-  color: #ffffff !important;
-  filter: brightness(1.06);
-}
-.ds-themed-view button.bg-indigo-500 {
-  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%) !important;
-}
-.ds-themed-view button.bg-emerald-500 {
-  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%) !important;
-}
-.ds-themed-view button.bg-amber-500 {
-  background: linear-gradient(180deg, var(--dex-red-hi) 0%, var(--dex-red) 100%) !important;
-}
+.ds-themed-view button.bg-indigo-500 { background: var(--hex-active-grad) !important; }
+.ds-themed-view button.bg-emerald-500 { background: linear-gradient(180deg, #22c55e 0%, #15803d 100%) !important; }
+.ds-themed-view button.bg-amber-500 { background: var(--hex-active-grad) !important; }
 
 .ds-themed-view .text-slate-300,
 .ds-themed-view .text-slate-400 {
@@ -763,10 +1273,10 @@ input[type="range"] {
 .ds-themed-view textarea {
   -webkit-appearance: none !important;
   appearance: none !important;
-  background-color: var(--panel-bg) !important;
+  background-color: var(--panel-alt) !important;
   color: var(--ink) !important;
-  border: 1.5px solid var(--border-dark) !important;
-  border-radius: 8px !important;
+  border: 1px solid var(--border-dark) !important;
+  border-radius: 9px !important;
 }
 .ds-themed-view select {
   padding-right: 2rem !important;
@@ -781,61 +1291,6 @@ input[type="range"] {
 .ds-themed-view select:focus,
 .ds-themed-view textarea:focus {
   outline: none;
-  border-color: var(--dex-red) !important;
-  box-shadow: 0 0 0 3px var(--dex-red-soft, rgba(207, 48, 38, 0.16));
-}
-
-/* ============================================================================
-   NOCTALIA SYNCED THEME SUPPORT
-   ============================================================================ */
-.ds-pokedex-bezel {
-  background: linear-gradient(180deg, #e04338 0%, #c72d23 100%);
-  color: #ffffff;
-}
-
-.ds-pokedex-bezel-sub {
-  color: rgba(254, 226, 226, 0.9);
-}
-
-[data-theme="noctalia"] {
-  color-scheme: dark;
-  --bg-canvas: #121419;
-  --shell-bg: #121419;
-  --shell-rail: #161920;
-  --panel-bg: #1a1e26;
-  --panel-alt: #13161d;
-  --panel-deep: #222733;
-  --stage-bg: #12151c;
-  --ink: #f1f5f9;
-  --ink-muted: #94a3b8;
-  --ink-subtle: #64748b;
-  --border-dark: #303746;
-  --border-mid: #29303d;
-  --border-soft: #242a36;
-  --hw-shadow: #090b0f;
-}
-
-[data-theme="noctalia"][data-appearance="light"] {
-  color-scheme: light;
-}
-
-[data-theme="noctalia"] .ds-pokedex-bezel {
-  background: linear-gradient(180deg, var(--dex-red-hi) 0%, var(--dex-red-lo) 100%);
-  color: var(--dex-on-accent, #ffffff);
-  border-bottom-color: var(--border-dark);
-}
-
-[data-theme="noctalia"] .ds-pokedex-bezel-sub {
-  color: var(--dex-on-accent, #ffffff);
-  opacity: 0.82;
-}
-
-[data-theme="noctalia"] .ds-nav-active {
-  color: var(--dex-on-accent, #ffffff);
-  border-color: var(--border-dark);
-  box-shadow: 0 2px 0 var(--hw-shadow);
-}
-
-[data-theme="noctalia"] .ds-nav-active-dot {
-  background-color: var(--dex-on-accent, #ffffff);
+  border-color: var(--bento-accent) !important;
+  box-shadow: 0 0 0 3px var(--bento-accent-soft);
 }
