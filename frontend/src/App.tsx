@@ -408,15 +408,18 @@ export function App() {
   };
 
   const handleToggleAllGames = async () => {
-    const closing = openBridges > 0;
+    const onDeckTab = workspace === "dashboard" && dashSub === "deck";
+    const closing = openBridges > 0 || onDeckTab;
     try {
       if (closing) {
         await api.closeAllGameWindows();
-        showToast("Janelas do Deck fechadas.");
+        if (onDeckTab) {
+          setDashSub("overview");
+        }
+        showToast("Telas do Deck fechadas.");
       } else {
         await api.openAllGameWindows();
-        setWorkspace("dashboard");
-        setDashSub("deck");
+        showToast("Janelas do Deck abertas.");
       }
     } catch (e) {
       showToast(`Erro ao alternar janelas do Deck: ${String(e)}`);

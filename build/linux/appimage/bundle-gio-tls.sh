@@ -94,7 +94,10 @@ if [ -n "$GIO_QUERY" ]; then
   fi
 fi
 
-# 4. Patch AppRun to point GLib/GIO at the bundled modules directory.
+# 4. Patch AppRun to point GLib/GIO at the bundled modules directory and
+# disable WebKitGTK's DMA-BUF renderer by default inside the AppImage (prevents
+# GPU compositor freezes when Ubuntu-bundled WebKitGTK runs on newer Wayland/Mesa
+# distros such as Fedora/Arch, while still allowing user override via env).
 APPRUN="${APP_DIR}/AppRun"
 if [ ! -f "$APPRUN" ]; then
   echo "AppRun not found: $APPRUN" >&2
@@ -112,6 +115,23 @@ if ! grep -q 'GIO_MODULE_DIR=' "$APPRUN"; then
   if ! grep -q 'GIO_MODULE_DIR=' "$tmp"; then
     rm -f "$tmp"
     echo "ERROR: failed to patch GIO_MODULE_DIR into AppRun." >&2
+    exit 1
+  fi
+  mv "$tmp" "$APPRUN"
+  chmod 0755 "$APPRUN"
+fi
+
+if ! grep -q 'WEBKIT_DISABLE_DMABUF_RENDERER=' "$APPRUN"; then
+  tmp="$(mktemp)"
+  awk '
+    { print }
+    /^export GIO_MODULE_DIR=/ {
+      print "export WEBKIT_DISABLE_DMABUF_RENDERER=\"${WEBKIT_DISABLE_DMABUF_RENDERER:-1}\""
+    }
+  ' "$APPRUN" > "$tmp"
+  if ! grep -q 'WEBKIT_DISABLE_DMABUF_RENDERER=' "$tmp"; then
+    rm -f "$tmp"
+    echo "ERROR: failed to patch WEBKIT_DISABLE_DMABUF_RENDERER into AppRun." >&2
     exit 1
   fi
   mv "$tmp" "$APPRUN"

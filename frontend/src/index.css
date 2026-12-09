@@ -28,8 +28,8 @@
   --hex-glow-out: #e6fbff;
   --hex-glow-mid: #63e6ff;
   --hex-active-grad: linear-gradient(180deg, #1b73ff 0%, #0d47d9 100%);
-  --hex-glass: rgba(8, 25, 86, 0.78);
-  --hex-glass-alt: rgba(6, 18, 66, 0.82);
+  --hex-glass: rgba(8, 25, 86, 0.9);
+  --hex-glass-alt: rgba(6, 18, 66, 0.92);
   --hex-glass-border: rgba(136, 224, 255, 0.36);
   --hex-hp-track: #07123a;
   --hex-text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.62);
@@ -469,13 +469,11 @@
 .unova-topbar {
   background: var(--hex-glass);
   border-bottom: 1.5px solid var(--hex-glass-border);
-  backdrop-filter: blur(8px);
 }
 
 .unova-subbar {
   background: var(--hex-glass-alt);
   border-bottom: 1px solid var(--border-mid);
-  backdrop-filter: blur(6px);
 }
 
 /* Brand Hex Mark */
@@ -780,7 +778,6 @@
   background: var(--hex-glass);
   border: 1.5px solid var(--hex-glass-border);
   border-radius: 13px;
-  backdrop-filter: blur(4px);
   box-shadow: var(--bento-shadow);
 }
 
@@ -844,7 +841,6 @@
   border: 1.5px solid var(--hex-glass-border);
   border-radius: 14px;
   box-shadow: var(--bento-shadow);
-  backdrop-filter: blur(4px);
 }
 
 .px-inset {
@@ -1154,7 +1150,6 @@ input[type="range"] {
   border-width: 1.5px !important;
   border-radius: 14px;
   box-shadow: var(--bento-shadow);
-  backdrop-filter: blur(4px);
 }
 
 .ds-themed-view .bg-\[\#0b0e1b\],
