@@ -893,7 +893,7 @@ export function SettingsView({
                         <option value={0}>Auto (Equipada / Melhor custo HP)</option>
                         {POTION_OPTIONS.map((p) => (
                           <option key={p.id} value={p.id}>
-                            {p.name}
+                            #{p.rank} {p.name} ({p.priceLabel})
                           </option>
                         ))}
                       </select>
@@ -939,7 +939,7 @@ export function SettingsView({
                         <option value={0}>Auto (Bola equipada)</option>
                         {BALL_OPTIONS.filter((b) => b.id <= 4).map((b) => (
                           <option key={b.id} value={b.id}>
-                            {b.name}
+                            #{b.rank} {b.name} ({b.priceLabel})
                           </option>
                         ))}
                       </select>

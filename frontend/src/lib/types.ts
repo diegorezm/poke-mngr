@@ -789,21 +789,114 @@ export interface LivesCentralState {
   }[];
 }
 
-export const POTION_OPTIONS = [
-  { id: 70070, name: "Golden Potion", icon: "https://pokeidle.io/img/itens/golden-potion.png" },
-  { id: 204, name: "Ultimate Potion", icon: "https://pokeidle.io/assets/site/assets/markitems/ultimate_potion.png" },
-  { id: 203, name: "Hyper Potion", icon: "https://pokeidle.io/assets/site/assets/markitems/hyper_potion.png" },
-  { id: 202, name: "Ultra Potion", icon: "https://pokeidle.io/assets/site/assets/markitems/ultra_potion.png" },
-  { id: 201, name: "Great Potion", icon: "https://pokeidle.io/assets/site/assets/markitems/great_potion.png" },
-  { id: 200, name: "Small Potion", icon: "https://pokeidle.io/assets/site/assets/markitems/small_potion.png" },
+export interface EquipOption {
+  id: number;
+  rank: number;
+  name: string;
+  priceGold: number | null;
+  priceLabel: string;
+  detail?: string;
+  icon: string;
+}
+
+export const POTION_OPTIONS: EquipOption[] = [
+  {
+    id: 200,
+    rank: 1,
+    name: "Small Potion",
+    priceGold: 50,
+    priceLabel: "50g",
+    detail: "60 HP",
+    icon: "https://pokeidle.io/assets/site/assets/markitems/small_potion.png",
+  },
+  {
+    id: 201,
+    rank: 2,
+    name: "Great Potion",
+    priceGold: 150,
+    priceLabel: "150g",
+    detail: "150 HP",
+    icon: "https://pokeidle.io/assets/site/assets/markitems/great_potion.png",
+  },
+  {
+    id: 202,
+    rank: 3,
+    name: "Ultra Potion",
+    priceGold: 400,
+    priceLabel: "400g",
+    detail: "400 HP",
+    icon: "https://pokeidle.io/assets/site/assets/markitems/ultra_potion.png",
+  },
+  {
+    id: 203,
+    rank: 4,
+    name: "Hyper Potion",
+    priceGold: 800,
+    priceLabel: "800g",
+    detail: "1.000 HP",
+    icon: "https://pokeidle.io/assets/site/assets/markitems/hyper_potion.png",
+  },
+  {
+    id: 204,
+    rank: 5,
+    name: "Ultimate Potion",
+    priceGold: 1500,
+    priceLabel: "1.500g",
+    detail: "3.000 HP",
+    icon: "https://pokeidle.io/assets/site/assets/markitems/ultimate_potion.png",
+  },
+  {
+    id: 70070,
+    rank: 6,
+    name: "Golden Potion",
+    priceGold: null,
+    priceLabel: "Especial",
+    detail: "100% HP",
+    icon: "https://pokeidle.io/img/itens/golden-potion.png",
+  },
 ];
 
-export const BALL_OPTIONS = [
-  { id: 5, name: "Beast Ball", icon: "https://pokeidle.io/img/ball-beast.png" },
-  { id: 4, name: "Ultra Ball", icon: "https://pokeidle.io/assets/site/assets/ui/ball-ultra.png" },
-  { id: 3, name: "Super Ball", icon: "https://pokeidle.io/img/ball-super.png" },
-  { id: 2, name: "Great Ball", icon: "https://pokeidle.io/assets/site/assets/ui/ball-great.png" },
-  { id: 1, name: "Poké Ball", icon: "https://pokeidle.io/assets/site/assets/ui/ball-poke.png" },
+export const BALL_OPTIONS: EquipOption[] = [
+  {
+    id: 1,
+    rank: 1,
+    name: "Poké Ball",
+    priceGold: 5,
+    priceLabel: "5g",
+    icon: "https://pokeidle.io/assets/site/assets/ui/ball-poke.png",
+  },
+  {
+    id: 2,
+    rank: 2,
+    name: "Great Ball",
+    priceGold: 20,
+    priceLabel: "20g",
+    icon: "https://pokeidle.io/assets/site/assets/ui/ball-great.png",
+  },
+  {
+    id: 3,
+    rank: 3,
+    name: "Super Ball",
+    priceGold: 50,
+    priceLabel: "50g",
+    icon: "https://pokeidle.io/img/ball-super.png",
+  },
+  {
+    id: 4,
+    rank: 4,
+    name: "Ultra Ball",
+    priceGold: 130,
+    priceLabel: "130g",
+    icon: "https://pokeidle.io/assets/site/assets/ui/ball-ultra.png",
+  },
+  {
+    id: 5,
+    rank: 5,
+    name: "Beast Ball",
+    priceGold: null,
+    priceLabel: "Diamantes",
+    icon: "https://pokeidle.io/img/ball-beast.png",
+  },
 ];
 
 export const REVIVE_ICON = "https://pokeidle.io/assets/site/assets/markitems/revive.png";

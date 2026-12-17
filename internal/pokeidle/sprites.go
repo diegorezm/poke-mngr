@@ -244,13 +244,21 @@ func (ic *ItemCatalog) EnsureLoaded(ctx context.Context) {
 			NPCPrice: price,
 		}
 
+		healHP := asInt(it["healAmount"])
+		if healHP == 0 {
+			healHP = asInt(it["cura"])
+		}
+		healPct := asFloat(it["healPct"])
+		if healPct == 0 {
+			healPct = asFloat(it["curaPct"])
+		}
 		meta := ShopItemMeta{
 			ID:      id,
 			Kind:    "item",
 			Name:    dispName,
 			Price:   price,
-			HealHP:  asInt(it["cura"]),
-			HealPct: asFloat(it["curaPct"]),
+			HealHP:  healHP,
+			HealPct: healPct,
 		}
 		if strings.Contains(cat, "revive") || strings.Contains(strings.ToLower(rawName), "revive") {
 			meta.IsRevive = true

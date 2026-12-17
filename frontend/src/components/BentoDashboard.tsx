@@ -961,8 +961,12 @@ export function BentoDashboard({
             <div className="flex items-center gap-2 flex-wrap">
               <Popover className="relative">
                 <PopoverButton
-                  disabled={!isOnline}
-                  title="Clique para trocar a poção equipada nesta conta"
+                  disabled={!isOnline || busyAction === "equip-potion"}
+                  title={
+                    selectedAcc.equippedPotion
+                      ? `${selectedAcc.equippedPotion.name} (${selectedAcc.equippedPotion.stock}x) — Clique para trocar a poção equipada`
+                      : "Clique para trocar a poção equipada nesta conta"
+                  }
                   className="equip-keycap px-2.5 py-1 flex items-center gap-2 text-left cursor-pointer disabled:opacity-50"
                 >
                   {selectedAcc.equippedPotion ? (
@@ -979,27 +983,43 @@ export function BentoDashboard({
                 </PopoverButton>
                 <PopoverPanel
                   anchor="bottom start"
-                  className="z-40 mt-1.5 w-48 rounded-xl border border-[var(--border-dark)] bg-[var(--panel-bg)] p-1.5 shadow-xl"
+                  className="z-40 mt-1.5 w-64 rounded-xl border border-[var(--border-dark)] bg-[var(--panel-bg)] p-1.5 shadow-xl"
                 >
                   {({ close }) => (
                     <div className="space-y-0.5">
-                      <div className="px-2 py-1 text-[10px] font-bold text-[var(--ink-subtle)]">
-                        Equipar poção
+                      <div className="px-2 py-1 flex items-center justify-between text-[10px] font-bold text-[var(--ink-subtle)]">
+                        <span>Equipar poção</span>
+                        <span>Preço NPC</span>
                       </div>
-                      {POTION_OPTIONS.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => {
-                            handleEquipItem(selectedAcc, "potion", p.id, p.name);
-                            close();
-                          }}
-                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--panel-deep)] cursor-pointer"
-                        >
-                          <ItemSprite icon={p.icon} size={16} />
-                          <span>{p.name}</span>
-                        </button>
-                      ))}
+                      {POTION_OPTIONS.map((p) => {
+                        const isSelected = selectedAcc.equippedPotion?.id === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              handleEquipItem(selectedAcc, "potion", p.id, p.name);
+                              close();
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs border transition cursor-pointer ${
+                              isSelected
+                                ? "bg-[var(--row-active-bg)] border-[var(--row-active-border)] text-[var(--row-active-ink)] font-bold"
+                                : "border-transparent text-[var(--ink)] hover:bg-[var(--panel-deep)]"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span className="font-mono-num text-[10px] text-[var(--ink-subtle)] w-4 shrink-0">
+                                #{p.rank}
+                              </span>
+                              <ItemSprite icon={p.icon} size={16} />
+                              <span className="truncate">{p.name}</span>
+                            </span>
+                            <span className="font-mono-num text-[10.5px] font-bold text-[var(--ink-accent-amber)] shrink-0">
+                              {p.priceLabel}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </PopoverPanel>
@@ -1007,8 +1027,12 @@ export function BentoDashboard({
 
               <Popover className="relative">
                 <PopoverButton
-                  disabled={!isOnline}
-                  title="Clique para trocar a Pokébola equipada nesta conta"
+                  disabled={!isOnline || busyAction === "equip-ball"}
+                  title={
+                    selectedAcc.equippedBall
+                      ? `${selectedAcc.equippedBall.name} (${selectedAcc.equippedBall.stock}x) — Clique para trocar a Pokébola equipada`
+                      : "Clique para trocar a Pokébola equipada nesta conta"
+                  }
                   className="equip-keycap px-2.5 py-1 flex items-center gap-2 text-left cursor-pointer disabled:opacity-50"
                 >
                   {selectedAcc.equippedBall ? (
@@ -1025,27 +1049,43 @@ export function BentoDashboard({
                 </PopoverButton>
                 <PopoverPanel
                   anchor="bottom start"
-                  className="z-40 mt-1.5 w-48 rounded-xl border border-[var(--border-dark)] bg-[var(--panel-bg)] p-1.5 shadow-xl"
+                  className="z-40 mt-1.5 w-64 rounded-xl border border-[var(--border-dark)] bg-[var(--panel-bg)] p-1.5 shadow-xl"
                 >
                   {({ close }) => (
                     <div className="space-y-0.5">
-                      <div className="px-2 py-1 text-[10px] font-bold text-[var(--ink-subtle)]">
-                        Equipar Pokébola
+                      <div className="px-2 py-1 flex items-center justify-between text-[10px] font-bold text-[var(--ink-subtle)]">
+                        <span>Equipar Pokébola</span>
+                        <span>Preço NPC</span>
                       </div>
-                      {BALL_OPTIONS.map((b) => (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => {
-                            handleEquipItem(selectedAcc, "ball", b.id, b.name);
-                            close();
-                          }}
-                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-[var(--ink)] hover:bg-[var(--panel-deep)] cursor-pointer"
-                        >
-                          <ItemSprite icon={b.icon} size={16} />
-                          <span>{b.name}</span>
-                        </button>
-                      ))}
+                      {BALL_OPTIONS.map((b) => {
+                        const isSelected = selectedAcc.equippedBall?.id === b.id;
+                        return (
+                          <button
+                            key={b.id}
+                            type="button"
+                            onClick={() => {
+                              handleEquipItem(selectedAcc, "ball", b.id, b.name);
+                              close();
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs border transition cursor-pointer ${
+                              isSelected
+                                ? "bg-[var(--row-active-bg)] border-[var(--row-active-border)] text-[var(--row-active-ink)] font-bold"
+                                : "border-transparent text-[var(--ink)] hover:bg-[var(--panel-deep)]"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span className="font-mono-num text-[10px] text-[var(--ink-subtle)] w-4 shrink-0">
+                                #{b.rank}
+                              </span>
+                              <ItemSprite icon={b.icon} size={16} />
+                              <span className="truncate">{b.name}</span>
+                            </span>
+                            <span className="font-mono-num text-[10.5px] font-bold text-[var(--ink-accent-amber)] shrink-0">
+                              {b.priceLabel}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </PopoverPanel>

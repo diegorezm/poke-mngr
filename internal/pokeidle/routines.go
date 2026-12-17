@@ -746,32 +746,39 @@ func (rm *RoutineManager) tickNativeAutos(
 		balls := append([]map[string]any(nil), rm.ballCatalog...)
 		canBall := now.Sub(rm.lastAutoBallAt) >= time.Minute
 		rm.mu.Unlock()
-		if canBall && len(balls) > 0 {
-			bagBalls := asMap(estado["balls"])
-			type bCand struct {
-				id   int
-				rate float64
+		if canBall {
+			var wantIDs []int
+			if opts.BallID != nil && config.KnownBallIDs[*opts.BallID] {
+				wantIDs = []int{*opts.BallID}
+			} else if len(balls) > 0 {
+				bagBalls := asMap(estado["balls"])
+				type bCand struct {
+					id   int
+					rate float64
+				}
+				var bc []bCand
+				for _, b := range balls {
+					bid := asInt(b["id"])
+					if mapIntValue(bagBalls, bid) <= 0 {
+						continue
+					}
+					if cfg.KeepBeastBall && b["compravel"] != nil && !asBool(b["compravel"]) {
+						continue
+					}
+					if cfg.KeepBeastBall && bid == 5 {
+						continue
+					}
+					bc = append(bc, bCand{id: bid, rate: asFloat(b["catchRate"])})
+				}
+				sort.Slice(bc, func(i, j int) bool { return bc[i].rate > bc[j].rate })
+				if len(bc) > 0 {
+					wantIDs = make([]int, len(bc))
+					for i, x := range bc {
+						wantIDs[i] = x.id
+					}
+				}
 			}
-			var bc []bCand
-			for _, b := range balls {
-				bid := asInt(b["id"])
-				if mapIntValue(bagBalls, bid) <= 0 {
-					continue
-				}
-				if cfg.KeepBeastBall && b["compravel"] != nil && !asBool(b["compravel"]) {
-					continue
-				}
-				if cfg.KeepBeastBall && bid == 5 {
-					continue
-				}
-				bc = append(bc, bCand{id: bid, rate: asFloat(b["catchRate"])})
-			}
-			sort.Slice(bc, func(i, j int) bool { return bc[i].rate > bc[j].rate })
-			if len(bc) > 0 {
-				wantIDs := make([]int, len(bc))
-				for i, x := range bc {
-					wantIDs[i] = x.id
-				}
+			if len(wantIDs) > 0 {
 				curIDs := asIntSlice(auto["ballIds"])
 				if !asBool(auto["autoBallSemParar"]) || asBool(auto["autoBallAteCapturar"]) || !intSlicesEqual(curIDs, wantIDs) {
 					rm.mu.Lock()
@@ -801,11 +808,16 @@ func (rm *RoutineManager) tickNativeAutos(
 			}
 			rm.mu.Unlock()
 			if ok {
-				maxHP := asInt(activePk["maxHp"])
-				if maxHP <= 0 {
-					maxHP = 100
+				var order []int
+				if opts.PotionID != nil && config.KnownPotionIDs[*opts.PotionID] {
+					order = []int{*opts.PotionID}
+				} else {
+					maxHP := asInt(activePk["maxHp"])
+					if maxHP <= 0 {
+						maxHP = 100
+					}
+					order = buildOptimalPotionOrder(maxHP)
 				}
-				order := buildOptimalPotionOrder(maxHP)
 				log.Printf("[%s] rotina: configurando Auto-Poção (HP < %d%%)", rm.accName, int(math.Round(cfg.HpThreshold*100)))
 				_ = rm.sendFn(ctx, buildAutoSetBase(auto, map[string]any{
 					"autoPotion": true,
@@ -842,11 +854,11 @@ func buildOptimalPotionOrder(maxHP int) []int {
 		id   int
 		heal int
 	}{
-		{200, 200},
-		{201, 700},
-		{202, 2500},
-		{203, 8000},
-		{204, 25000},
+		{200, 60},
+		{201, 150},
+		{202, 400},
+		{203, 1000},
+		{204, 3000},
 	}
 	chosen := potions[0]
 	for _, p := range potions {

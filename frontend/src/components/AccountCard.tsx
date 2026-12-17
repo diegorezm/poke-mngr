@@ -689,7 +689,14 @@ export function AccountCard({
                             }`}
                           >
                             <ItemSprite icon={opt.icon} size={22} alt={opt.name} />
-                            <span className="font-semibold truncate">{opt.name}</span>
+                            <div className="min-w-0 leading-tight">
+                              <div className="font-semibold truncate">
+                                #{opt.rank} {opt.name}
+                              </div>
+                              <div className="font-mono-num text-[10px] text-[var(--ink-accent-amber)]">
+                                {opt.priceLabel}
+                              </div>
+                            </div>
                           </button>
                         );
                       })}
@@ -742,7 +749,14 @@ export function AccountCard({
                             }`}
                           >
                             <ItemSprite icon={opt.icon} size={22} alt={opt.name} />
-                            <span className="font-semibold truncate">{opt.name}</span>
+                            <div className="min-w-0 leading-tight">
+                              <div className="font-semibold truncate">
+                                #{opt.rank} {opt.name}
+                              </div>
+                              <div className="font-mono-num text-[10px] text-[var(--ink-accent-amber)]">
+                                {opt.priceLabel}
+                              </div>
+                            </div>
                           </button>
                         );
                       })}

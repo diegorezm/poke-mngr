@@ -37,19 +37,19 @@ type ShopItemMeta struct {
 }
 
 var DefaultNPCPotions = []ShopItemMeta{
-	{ID: 200, Kind: "item", Name: "Small Potion", Price: 150, HealHP: 200},
-	{ID: 201, Kind: "item", Name: "Great Potion", Price: 500, HealHP: 700},
-	{ID: 202, Kind: "item", Name: "Ultra Potion", Price: 1500, HealHP: 2500},
-	{ID: 203, Kind: "item", Name: "Hyper Potion", Price: 4000, HealHP: 8000},
-	{ID: 204, Kind: "item", Name: "Ultimate Potion", Price: 10000, HealHP: 25000},
-	{ID: 70070, Kind: "item", Name: "Golden Potion", Price: 25000, HealPct: 1.0},
+	{ID: 200, Kind: "item", Name: "Small Potion", Price: 50, HealHP: 60},
+	{ID: 201, Kind: "item", Name: "Great Potion", Price: 150, HealHP: 150},
+	{ID: 202, Kind: "item", Name: "Ultra Potion", Price: 400, HealHP: 400},
+	{ID: 203, Kind: "item", Name: "Hyper Potion", Price: 800, HealHP: 1000},
+	{ID: 204, Kind: "item", Name: "Ultimate Potion", Price: 1500, HealHP: 3000},
+	{ID: 70070, Kind: "item", Name: "Golden Potion", Price: 0, HealPct: 1.0},
 }
 
 var DefaultNPCBalls = map[int]int64{
-	1: 50,
-	2: 150,
-	3: 400,
-	4: 1000,
+	1: 5,
+	2: 20,
+	3: 50,
+	4: 130,
 }
 
 type SellResult struct {
@@ -220,7 +220,7 @@ func (sm *ShopManager) EvaluateRestock(opts config.AccountOptions, estado map[st
 		if targetID == 0 {
 			targetID = resolveEquippedPotionID(estado, activePk, opts.PotionID, catalog)
 		}
-		if targetID > 0 {
+		if targetID > 0 && config.BuyablePotionIDs[targetID] {
 			stock := mapIntValue(asMap(estado["items"]), targetID)
 			if order := sm.planOrder("potion", "item", targetID, stock, below, keep, availGold, catalog.UnitPrice("item", targetID), now); order != nil {
 				return order
@@ -312,14 +312,8 @@ func (sm *ShopManager) planOrder(cat, kind string, id, stock, below, keep int, a
 }
 
 func resolveEquippedPotionID(estado map[string]any, activePk map[string]any, fixed *int, catalog *ItemCatalog) int {
-	if fixed != nil && *fixed > 0 {
+	if fixed != nil && config.KnownPotionIDs[*fixed] {
 		return *fixed
-	}
-	if activePk != nil {
-		held := asInt(activePk["heldItemId"])
-		if config.KnownPotionIDs[held] {
-			return held
-		}
 	}
 	auto := asMap(estado["automation"])
 	if auto != nil {
@@ -327,6 +321,12 @@ func resolveEquippedPotionID(estado map[string]any, activePk map[string]any, fix
 			if config.KnownPotionIDs[pid] {
 				return pid
 			}
+		}
+	}
+	if activePk != nil {
+		held := asInt(activePk["heldItemId"])
+		if config.KnownPotionIDs[held] {
+			return held
 		}
 	}
 	if catalog != nil && activePk != nil {
@@ -338,19 +338,19 @@ func resolveEquippedPotionID(estado map[string]any, activePk map[string]any, fix
 }
 
 func resolveEquippedBallID(estado map[string]any, priority []int, fixed *int) int {
-	if fixed != nil && *fixed > 0 {
+	if fixed != nil && config.KnownBallIDs[*fixed] {
 		return *fixed
 	}
 	auto := asMap(estado["automation"])
 	if auto != nil {
 		for _, bid := range asIntSlice(auto["ballIds"]) {
-			if config.BuyableBallIDs[bid] {
+			if config.KnownBallIDs[bid] {
 				return bid
 			}
 		}
 	}
 	for _, bid := range priority {
-		if config.BuyableBallIDs[bid] {
+		if config.KnownBallIDs[bid] {
 			return bid
 		}
 	}

@@ -236,6 +236,9 @@ func mapIntValue(m map[string]any, id int) int {
 }
 
 func asIntSlice(v any) []int {
+	if ints, ok := v.([]int); ok {
+		return append([]int(nil), ints...)
+	}
 	raw := asSlice(v)
 	if len(raw) == 0 {
 		return nil

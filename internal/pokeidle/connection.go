@@ -385,6 +385,9 @@ func (ac *AccountConnection) ForwardFromBridge(ctx context.Context, frameType st
 	if frameType == "ball.throw" && parsed != nil && parsed["slot"] != nil {
 		ac.balls.MarkThrown(asInt(parsed["slot"]))
 	}
+	if frameType == "auto.set" && parsed != nil {
+		ac.syncPinnedEquipFromAutoSet(parsed)
+	}
 	if ac.manualPause != nil && ac.manualPause.NoteUserAction(frameType, parsed) {
 		ac.emitChange()
 	}
@@ -1199,48 +1202,93 @@ func (ac *AccountConnection) SellDepot(ctx context.Context) (*SellResult, error)
 }
 
 // EquipItem updates estado.automation (ballIds or potionIds) via `auto.set`,
-// and optionally buys a batch immediately if stock == 0.
+// persists the account's preferred equipped ball/potion so routines and non-VIP
+// sessions respect the choice, emits telemetry immediately, and optionally buys
+// a batch if stock == 0.
 func (ac *AccountConnection) EquipItem(ctx context.Context, kind string, id int, buyIfEmpty bool) error {
+	if kind == "ball" {
+		if !config.KnownBallIDs[id] {
+			return fmt.Errorf("pokébola inválida: %d", id)
+		}
+	} else if kind == "potion" {
+		if !config.KnownPotionIDs[id] {
+			return fmt.Errorf("poção inválida: %d", id)
+		}
+	} else {
+		return fmt.Errorf("tipo de item inválido: %s", kind)
+	}
+
 	ac.mu.RLock()
 	auto := deepCloneMap(asMap(ac.hunt.Estado["automation"]))
+	if auto == nil {
+		auto = map[string]any{}
+	}
 	var stock int
+	var qty int
+	opts := ac.acc.Options
 	if kind == "ball" {
 		stock = mapIntValue(asMap(ac.hunt.Estado["balls"]), id)
+		if opts.Restock.Enabled && opts.Restock.Ball.Keep > 0 {
+			qty = opts.Restock.Ball.Keep
+		} else {
+			qty = opts.BallRestockQty
+		}
 	} else {
 		stock = mapIntValue(asMap(ac.hunt.Estado["items"]), id)
-	}
-	qty := ac.acc.Options.PotionRestockQty
-	if kind == "ball" {
-		qty = ac.acc.Options.BallRestockQty
+		if opts.Restock.Enabled && opts.Restock.Potion.Keep > 0 {
+			qty = opts.Restock.Potion.Keep
+		} else {
+			qty = opts.PotionRestockQty
+		}
 	}
 	if qty <= 0 {
 		qty = 100
 	}
 	ac.mu.RUnlock()
 
+	patch := map[string]any{}
 	if kind == "ball" {
-		ids := []int{id}
-		for _, prev := range asIntSlice(auto["ballIds"]) {
-			if prev != id {
-				ids = append(ids, prev)
-			}
-		}
-		auto["ballIds"] = ids
+		patch["ballIds"] = []int{id}
 	} else {
-		ids := []int{id}
-		for _, prev := range asIntSlice(auto["potionIds"]) {
-			if prev != id {
-				ids = append(ids, prev)
-			}
-		}
-		auto["potionIds"] = ids
+		patch["potionIds"] = []int{id}
 	}
-	payload := deepCloneMap(auto)
-	payload["t"] = "auto.set"
+	payload := buildAutoSetBase(auto, patch)
 	if err := ac.sendJSON(ctx, payload); err != nil {
 		return err
 	}
-	if buyIfEmpty && stock <= 0 && ((kind == "ball" && config.BuyableBallIDs[id]) || (kind == "potion" && config.KnownPotionIDs[id])) {
+
+	ac.mu.Lock()
+	estAuto := asMap(ac.hunt.Estado["automation"])
+	if estAuto == nil {
+		estAuto = map[string]any{}
+		ac.hunt.Estado["automation"] = estAuto
+	}
+	chosen := id
+	if kind == "ball" {
+		estAuto["ballIds"] = []any{float64(id)}
+		ac.acc.Options.BallID = &chosen
+		prio := []int{id}
+		for _, prev := range ac.acc.Options.BallPriority {
+			if prev != id {
+				prio = append(prio, prev)
+			}
+		}
+		ac.acc.Options.BallPriority = prio
+		ac.balls.SetPriority(prio)
+	} else {
+		estAuto["potionIds"] = []any{float64(id)}
+		ac.acc.Options.PotionID = &chosen
+	}
+	accCopy := ac.acc
+	accCopy.Options.BallPriority = append([]int(nil), ac.acc.Options.BallPriority...)
+	ac.mu.Unlock()
+
+	if ac.store != nil {
+		_ = ac.store.UpdateAccount(accCopy)
+	}
+	ac.emitChange()
+
+	if buyIfEmpty && stock <= 0 && ((kind == "ball" && config.BuyableBallIDs[id]) || (kind == "potion" && config.BuyablePotionIDs[id])) {
 		shopKind := "item"
 		if kind == "ball" {
 			shopKind = "ball"
@@ -1250,6 +1298,68 @@ func (ac *AccountConnection) EquipItem(ctx context.Context, kind string, id int,
 		}
 	}
 	return nil
+}
+
+func (ac *AccountConnection) syncPinnedEquipFromAutoSet(parsed map[string]any) {
+	hasBalls := parsed["ballIds"] != nil
+	hasPotions := parsed["potionIds"] != nil
+	if !hasBalls && !hasPotions {
+		return
+	}
+
+	var accCopy config.AccountRecord
+	changed := false
+	ac.mu.Lock()
+	if hasBalls {
+		var first int
+		for _, bid := range asIntSlice(parsed["ballIds"]) {
+			if config.KnownBallIDs[bid] {
+				first = bid
+				break
+			}
+		}
+		if first > 0 {
+			if ac.acc.Options.BallID == nil || *ac.acc.Options.BallID != first {
+				v := first
+				ac.acc.Options.BallID = &v
+				changed = true
+			}
+		} else if ac.acc.Options.BallID != nil {
+			ac.acc.Options.BallID = nil
+			changed = true
+		}
+	}
+	if hasPotions {
+		var first int
+		for _, pid := range asIntSlice(parsed["potionIds"]) {
+			if config.KnownPotionIDs[pid] {
+				first = pid
+				break
+			}
+		}
+		if first > 0 {
+			if ac.acc.Options.PotionID == nil || *ac.acc.Options.PotionID != first {
+				v := first
+				ac.acc.Options.PotionID = &v
+				changed = true
+			}
+		} else if ac.acc.Options.PotionID != nil {
+			ac.acc.Options.PotionID = nil
+			changed = true
+		}
+	}
+	if changed {
+		accCopy = ac.acc
+		accCopy.Options.BallPriority = append([]int(nil), ac.acc.Options.BallPriority...)
+	}
+	ac.mu.Unlock()
+
+	if changed {
+		if ac.store != nil {
+			_ = ac.store.UpdateAccount(accCopy)
+		}
+		ac.emitChange()
+	}
 }
 
 func (ac *AccountConnection) ResetSession() {

@@ -1,7 +1,9 @@
 package pokeidle
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	"poke-mngr/internal/config"
 	"poke-mngr/internal/store"
@@ -112,5 +114,62 @@ func TestEffectiveThresholdAndSellPremium(t *testing.T) {
 	}
 	if _, ok := SellPremium(5, 100, 10, 0.30); ok {
 		t.Fatalf("expected reject on spoof price")
+	}
+}
+
+func TestEquipResolutionAndRoutineRespectsPinnedChoice(t *testing.T) {
+	// Beast Ball (5) must resolve when equipped even though it is not NPC-buyable.
+	est := map[string]any{
+		"automation": map[string]any{
+			"ballIds":   []any{float64(5), float64(4)},
+			"potionIds": []any{float64(203), float64(200)},
+		},
+	}
+	if got := resolveEquippedBallID(est, []int{1, 2, 3, 4}, nil); got != 5 {
+		t.Fatalf("expected Beast Ball (5) from automation.ballIds, got %d", got)
+	}
+	pinnedBall := 2
+	if got := resolveEquippedBallID(est, []int{1, 2, 3, 4}, &pinnedBall); got != 2 {
+		t.Fatalf("expected pinned Great Ball (2), got %d", got)
+	}
+	pinnedPotion := 204
+	if got := resolveEquippedPotionID(est, nil, &pinnedPotion, nil); got != 204 {
+		t.Fatalf("expected pinned Ultimate Potion (204), got %d", got)
+	}
+
+	// VIP native-auto routine must respect opts.BallID instead of overwriting back to Ultra Ball (4).
+	var sent []map[string]any
+	rm := NewRoutineManager("ACC1", "Ash", func(_ context.Context, payload any) error {
+		if m, ok := payload.(map[string]any); ok {
+			sent = append(sent, m)
+		}
+		return nil
+	}, nil, nil, nil)
+	rm.OnWelcome(map[string]any{
+		"catalogoBolas": []any{
+			map[string]any{"id": float64(1), "catchRate": 1.0, "compravel": true},
+			map[string]any{"id": float64(2), "catchRate": 1.5, "compravel": true},
+			map[string]any{"id": float64(4), "catchRate": 2.5, "compravel": true},
+		},
+	})
+	opts := config.DefaultAccountOptions()
+	opts.AutoCatch = true
+	opts.BallID = &pinnedBall
+	opts.Automation.EnsureNativeAutos = true
+	vipEstado := map[string]any{
+		"loja":  map[string]any{"vip": true},
+		"balls": map[string]any{"1": float64(50), "2": float64(50), "4": float64(50)},
+		"automation": map[string]any{
+			"autoBallSemParar": false,
+			"ballIds":          []any{float64(4)},
+		},
+	}
+	rm.tickNativeAutos(context.Background(), time.Now(), opts, opts.Automation, vipEstado, nil)
+	if len(sent) != 1 {
+		t.Fatalf("expected 1 auto.set frame, got %d", len(sent))
+	}
+	gotIDs := asIntSlice(sent[0]["ballIds"])
+	if len(gotIDs) != 1 || gotIDs[0] != 2 {
+		t.Fatalf("expected routine to keep pinned ball [2], got %v", gotIDs)
 	}
 }

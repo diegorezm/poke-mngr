@@ -51,6 +51,22 @@ var KnownPotionIDs = map[int]bool{
 	70070: true, // Golden Potion
 }
 
+var BuyablePotionIDs = map[int]bool{
+	200: true, // Small Potion
+	201: true, // Great Potion
+	202: true, // Ultra Potion
+	203: true, // Hyper Potion
+	204: true, // Ultimate Potion
+}
+
+var KnownBallIDs = map[int]bool{
+	1: true, // Poke Ball
+	2: true, // Great Ball
+	3: true, // Super Ball
+	4: true, // Ultra Ball
+	5: true, // Beast Ball
+}
+
 var BuyableBallIDs = map[int]bool{
 	1: true, // Poke Ball
 	2: true, // Great Ball
