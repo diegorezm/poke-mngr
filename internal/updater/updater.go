@@ -24,7 +24,7 @@ import (
 //	-X poke-mngr/internal/updater.Version=0.2.0
 //	-X poke-mngr/internal/updater.DefaultRepo=owner/poke-mngr
 var (
-	Version     = "1.4.2"
+	Version     = "1.4.3"
 	DefaultRepo = "diegorezm/poke-mngr"
 )
 
